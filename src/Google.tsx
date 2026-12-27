@@ -63,6 +63,7 @@ export function Google({ onEnter }: { onEnter: (credential: string) => void }) {
   return failed ? (
     <button
       className="secondary"
+      type="button"
       onClick={() => {
         setFailed(false)
         setAttempt((i) => i + 1)

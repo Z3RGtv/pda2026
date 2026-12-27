@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { preview, simulate, type Board, type Command } from './model'
+import { emptyBoard, simulate, type Board, type Command } from './model'
 import { clear, login, RemoteError, send, session } from './remote'
 
 export function useParty() {
-  const [board, setBoard] = useState<Board>(preview)
+  const [board, setBoard] = useState<Board>(emptyBoard)
   const [token, setToken] = useState(session)
   const [loaded, setLoaded] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -24,7 +24,7 @@ export function useParty() {
     clear()
     setToken(null)
     setPending([])
-    setBoard(preview())
+    setBoard(emptyBoard())
     setLoaded(false)
     setOffline(false)
   }
@@ -66,11 +66,7 @@ export function useParty() {
     }
   }, [token])
   async function act(cmd: Command) {
-    if (!token) {
-      setBoard((b) => simulate(b, cmd))
-      say('Demonstração · Entra com o Google para participar na lista real.')
-      return true
-    }
+    if (!token) return false
     // Keep fast taps responsive while preserving their order on the server.
     const toggle = 'value' in cmd
     writing.current++
@@ -115,7 +111,7 @@ export function useParty() {
   return {
     board: pending.reduce(simulate, board),
     saving: pending.length > 0,
-    demo: !token,
+    guest: !token,
     loading: !!token && !loaded,
     busy,
     offline,

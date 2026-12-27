@@ -1,9 +1,75 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { list, needs, preview, simulate, toText, norm } from '../src/model.ts'
+import { list, needs, emptyBoard, suggestions, matches, simulate, toText, norm } from '../src/model.ts'
 
+function fixture() {
+  const board = {
+    me: '0',
+    people: [
+      { id: '0', name: 'A' },
+      { id: '1', name: 'B' },
+    ],
+    items: [],
+  }
+  const create = (name, category, wants, brings) => ({
+    id: name,
+    name,
+    category,
+    wants,
+    brings,
+    quantity: '',
+    buyer: null,
+    packed: false,
+    creator: '0',
+  })
+  board.items = [
+    create('Pizzas', 'Jantar', ['0'], ['1']),
+    create('Copos', 'Material', [], []),
+    create('Colunas de som', 'Material', ['1'], ['0']),
+  ]
+  return board
+}
+test('An empty board has no members or items. Suggestions do not insert data', () => {
+  const board = emptyBoard()
+  const ideas = suggestions(board.items, 'Diversão', '')
+  assert.ok(ideas.some((i) => i.name === 'Jogos de tabuleiro'))
+  assert.deepEqual(board, { me: '', people: [], items: [] })
+  assert.deepEqual(suggestions(fixture().items, 'Jantar', 'Pizzas'), [])
+  assert.deepEqual(suggestions([], 'Jantar', 'agua'), [{ name: 'Água', category: 'Bebidas' }])
+})
+test('All tabs sort by Portuguese category and item name regardless of completion', () => {
+  const board = fixture()
+  for (const [name, category] of [
+    ['Espumante', 'Bebidas'],
+    ['Arroz', 'Jantar'],
+    ['Água', 'Bebidas'],
+  ]) {
+    board.items.push({ ...board.items[0], name, category, id: name, brings: [], wants: ['0'] })
+  }
+  const names = (tab) => list(board, tab).map((i) => i.name)
+  assert.deepEqual(names('all'), ['Água', 'Espumante', 'Arroz', 'Pizzas', 'Colunas de som', 'Copos'])
+  board.items.at(-1).buyer = '1'
+  assert.deepEqual(names('shop'), ['Água', 'Espumante', 'Arroz'])
+  assert.match(
+    toText(list(board, 'shop'), 'shop'),
+    /Bebidas\n☑ Água .*\n☐ Espumante .*\n\nJantar\n☐ Arroz/,
+  )
+  board.items.forEach((i) => (i.brings = ['0']))
+  assert.deepEqual(names('mine'), names('all'))
+})
+test('Wanted only uses the current person and combines with status', () => {
+  const board = fixture()
+  const chosen = list(board, 'all').filter((i) => matches(i, '0', 'wanted', 'all'))
+  assert.deepEqual(
+    chosen.map((i) => i.name),
+    ['Pizzas'],
+  )
+  assert.equal(matches(chosen[0], '0', 'bringing', 'all'), true)
+  assert.equal(matches(chosen[0], '0', 'missing', 'all'), false)
+  assert.equal(matches(chosen[0], '0', 'pending', 'mine'), true)
+})
 test('A shopping request stays open until one person offers to bring it', () => {
-  let board = preview()
+  let board = fixture()
   const item = board.items.find((i) => i.name === 'Copos')
   assert.equal(needs(item), false)
   const toggle = (op, value) => {
@@ -26,7 +92,7 @@ test('A shopping request stays open until one person offers to bring it', () => 
   assert.ok(pending())
 })
 test('Personal packing list only includes my offers, with quantities', () => {
-  const board = simulate(preview(), {
+  const board = simulate(fixture(), {
     op: 'add',
     name: 'Extensões',
     category: 'Material',
@@ -41,7 +107,7 @@ test('Personal packing list only includes my offers, with quantities', () => {
   assert.equal(norm('  Diversão '), 'diversao')
 })
 test('Another participant can cover a request without cancelling my interest', () => {
-  let board = preview()
+  let board = fixture()
   const id = board.items[0].id
   board = simulate(board, { op: 'brings', id, value: true })
   board = simulate(board, { op: 'brings', id, value: false })

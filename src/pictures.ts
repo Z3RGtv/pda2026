@@ -62,6 +62,9 @@ const named: [RegExp, string][] = [
   [/pao|croissant/, pic27],
   [/cocktail|gin\b/, pic25],
 ]
-export function picture(i: Item) {
-  return named.find(([re]) => re.test(norm(i.name)))?.[1] ?? byCategory[i.category] ?? pic18
+export function picture(i: Pick<Item, 'category' | 'name'>) {
+  return (
+    named.find(([re]) => re.test(norm(i.name)))?.[1] ??
+    (Object.hasOwn(byCategory, i.category) ? byCategory[i.category] : pic18)
+  )
 }

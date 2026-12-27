@@ -4,11 +4,13 @@
 
 ## Como participar
 
-1. Toca em **Entrar** e continua com a tua conta Google. Até entrares, os nomes e as escolhas são fictícios e as alterações da demonstração não são guardadas.
-2. Usa **+** para propor um artigo. Indica a quantidade total se já a souberes. Podes criar uma categoria ao adicionar ou editar um artigo.
+1. Toca em **Entrar** e continua com a tua conta Google. A lista começa vazia e só mostra artigos adicionados pelo grupo.
+2. Usa **+** para propor um artigo. As sugestões variam conforme a categoria selecionada e o texto que escreves. Só entram na lista quando confirmas com **Adicionar**. Indica a quantidade total se já a souberes. Podes criar uma categoria ao adicionar ou editar um artigo.
 3. Marca **Quero** para mostrar interesse. Se ninguém se oferecer para levar o artigo, este aparece em **A comprar**.
 4. Marca **Levo** para assumir o compromisso. O artigo fica em **O que levo**. Podes marcar as duas caixas.
 5. Toca no artigo para veres todos os nomes. Podes editar e remover os artigos que adicionaste.
+
+As três listas estão agrupadas por categoria. Tanto as categorias como os artigos seguem a ordem alfabética portuguesa. Combina **Só o que quero** com a categoria, a pesquisa e o estado para reduzir a lista.
 
 Um artigo comprado fica assinalado para todos. A marca de arrumado é individual. Copiar ou imprimir uma lista respeita os filtros ativos. As quantidades são informativas. Uma oferta cobre o artigo inteiro.
 
@@ -20,10 +22,10 @@ O serviço valida o ID token da Google e cria uma sessão própria de até sete 
 
 ## Desenvolvimento
 
-É necessário Node.js 24. Usa `npm ci`, `npm test` e `npm run dev`. A demonstração funciona localmente. O login e a API estão configurados para a origem publicada. Para usar outra origem, configura o cliente Google, a origem CORS da função e a ligação usada no botão de partilha e no QR.
+É necessário Node.js 24. Usa `npm ci`, `npm test` e `npm run dev`. Podes testar a interface de entrada e as sugestões localmente. O login e a API estão configurados para a origem publicada. Para usar outra origem, configura o cliente Google, a origem CORS da função e a ligação usada no botão de partilha e no QR.
 
 - `src/` contém o cliente React, as regras de apresentação, os temas e a interação com a API. A lista é atualizada após cada alteração e a cada dez segundos enquanto o separador está visível.
-- `supabase/migrations/` contém a criação do esquema e as sugestões iniciais. A base de produção já foi inicializada. Não reapliques o ficheiro sobre a base existente.
+- `supabase/migrations/` contém a criação do esquema e a remoção das sugestões iniciais sem escolhas. A base de produção já foi inicializada. Não reapliques o ficheiro sobre a base existente.
 - `supabase/functions/festa/index.ts` valida a identidade com as chaves públicas Google. A função usa as credenciais de servidor fornecidas pelo ambiente Supabase. O acesso direto às tabelas está fechado aos clientes. As únicas operações expostas pela função usam a identidade verificada da sessão.
 - A função e a base de dados são geridas separadamente da publicação do site. A ação do GitHub testa e publica a pasta `dist` no GitHub Pages após cada alteração à rama `main`.
 

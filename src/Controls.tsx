@@ -14,7 +14,9 @@ import {
   Tag,
   LayoutGrid,
 } from 'lucide-react'
-import { norm, type Command, type Item } from './model'
+import { picture } from './pictures'
+import { Google } from './Google'
+import { suggestions, norm, type Command, type Item } from './model'
 
 export const Notice = createContext('')
 export function Modal({
@@ -104,7 +106,7 @@ const icons: Record<string, typeof Tag> = {
   Material: Package,
 }
 export function CategoryIcon({ category }: { category: string }) {
-  const Icon = icons[category] || Tag
+  const Icon = Object.hasOwn(icons, category) ? icons[category] : Tag
   return <Icon size={16} strokeWidth={2} />
 }
 export function color(id: string) {
@@ -148,16 +150,18 @@ type EditorProps = {
   busy: boolean
   close: () => void
   submit: (cmd: Command) => Promise<boolean>
+  signIn?: (credential: string) => void
   initial: string
 }
-export function Editor({ item, cats, items, busy, close, submit, initial }: EditorProps) {
+export function Editor({ item, cats, items, busy, close, submit, initial, signIn }: EditorProps) {
   const [name, setName] = useState(item?.name || '')
-  const [category, setCategory] = useState(item?.category || initial || cats[0])
+  const [category, setCategory] = useState(item?.category || initial || 'Jantar')
   const [extra, setExtra] = useState('')
   const [quantity, setQuantity] = useState(item?.quantity || '')
   const [wants, setWants] = useState(false)
   const [brings, setBrings] = useState(false)
   const [confirm, setConfirm] = useState(false)
+  const choices = suggestions(items, category, name)
   const duplicate = items.some(
     (i) => i.id !== item?.id && norm(i.name) === norm(name.replace(/\s+/g, ' ')),
   )
@@ -192,7 +196,7 @@ export function Editor({ item, cats, items, busy, close, submit, initial }: Edit
         <form
           onSubmit={(e) => {
             e.preventDefault()
-            if (!duplicate && fields.name && fields.category)
+            if (!busy && !signIn && !duplicate && fields.name && fields.category)
               void submit(
                 item ? { op: 'edit', id: item.id, ...fields } : { op: 'add', ...fields, wants, brings },
               )
@@ -202,7 +206,7 @@ export function Editor({ item, cats, items, busy, close, submit, initial }: Edit
             Nome do artigo
             <input
               required
-              autoFocus
+              autoFocus={!!item}
               placeholder="Ex. Pão de alho"
               maxLength={70}
               value={name}
@@ -234,6 +238,28 @@ export function Editor({ item, cats, items, busy, close, submit, initial }: Edit
               />
             </label>
           )}
+          {!item && !!choices.length && (
+            <div className="suggestions">
+              <small>Sugestões{norm(name) ? '' : ' de ' + category.toLocaleLowerCase('pt-PT')}</small>
+              <div>
+                {choices.map((idea) => (
+                  <button
+                    type="button"
+                    className="chip"
+                    key={idea.name}
+                    onClick={() => {
+                      setName(idea.name)
+                      setCategory(idea.category)
+                    }}
+                    aria-pressed={name === idea.name && category === idea.category}
+                  >
+                    <img src={picture(idea)} width="22" height="22" alt="" />
+                    {idea.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <label className="field">
             <span>
               Quantidade <small>(opcional)</small>
@@ -251,31 +277,41 @@ export function Editor({ item, cats, items, busy, close, submit, initial }: Edit
               <Choice label="Levo" kind="brings" checked={brings} change={setBrings} text="Levo" />
             </div>
           )}
-          <div className="actions">
-            {item && (
-              <button
-                type="button"
-                className="icon red"
-                aria-label="Remover artigo"
-                onClick={() => setConfirm(true)}
-              >
-                <Trash2 size={18} />
-              </button>
-            )}
-            <button type="button" className="secondary" onClick={close}>
-              Cancelar
-            </button>
-            <button className="primary" disabled={busy || !fields.name || !fields.category || duplicate}>
-              {item ? (
-                'Guardar'
-              ) : (
-                <>
-                  <Plus size={18} />
-                  Adicionar
-                </>
+          {signIn ? (
+            <div className="enter-draft">
+              <p className="small">Entra para confirmar o artigo na lista do grupo.</p>
+              {busy ? 'A entrar…' : <Google onEnter={signIn} />}
+            </div>
+          ) : (
+            <div className="actions">
+              {item && (
+                <button
+                  type="button"
+                  className="icon red"
+                  aria-label="Remover artigo"
+                  onClick={() => setConfirm(true)}
+                >
+                  <Trash2 size={18} />
+                </button>
               )}
-            </button>
-          </div>
+              <button type="button" className="secondary" onClick={close}>
+                Cancelar
+              </button>
+              <button
+                className="primary"
+                disabled={busy || !fields.name || !fields.category || duplicate}
+              >
+                {item ? (
+                  'Guardar'
+                ) : (
+                  <>
+                    <Plus size={18} />
+                    Adicionar
+                  </>
+                )}
+              </button>
+            </div>
+          )}
         </form>
       )}
     </Modal>
