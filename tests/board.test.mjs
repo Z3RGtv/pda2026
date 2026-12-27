@@ -115,3 +115,24 @@ test('Another participant can cover a request without cancelling my interest', (
   assert.equal(needs(board.items[0]), false)
   assert.ok(board.items[0].wants.includes(board.me))
 })
+
+test('Changing the category preserves the item and everyone’s choices until explicitly deleted', () => {
+  const board = fixture()
+  const original = board.items[0]
+  const edit = {
+    op: 'edit',
+    id: original.id,
+    category: 'Petiscos',
+    name: original.name,
+    quantity: original.quantity,
+  }
+  const moved = simulate(board, edit)
+  const updated = moved.items.find((i) => i.id === original.id)
+  assert.equal(updated.category, 'Petiscos')
+  assert.deepEqual(updated.wants, original.wants)
+  assert.deepEqual(updated.brings, original.brings)
+  assert.equal(moved.items.length, board.items.length)
+  assert.equal(needs(updated), false)
+  const removed = simulate(moved, { op: 'delete', id: original.id })
+  assert.deepEqual(removed.items, board.items.slice(1))
+})

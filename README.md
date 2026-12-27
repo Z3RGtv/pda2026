@@ -8,7 +8,7 @@
 2. Usa **Adicionar artigo** ou **+**. As sugestões variam conforme a categoria selecionada e o texto que escreves. Só entram na lista quando confirmas com **Adicionar**. Usa **+ Quantidade** para indicar o total. Podes criar uma categoria ao adicionar ou editar um artigo.
 3. Marca **Quero** para mostrar interesse. Se ninguém se oferecer para levar o artigo, este aparece em **A comprar**.
 4. Marca **Levo** para assumir o compromisso. O artigo fica em **O que levo**. Podes marcar as duas caixas.
-5. Toca no artigo para veres todos os nomes. Podes editar e remover os artigos que adicionaste.
+5. Toca no artigo para veres todos os nomes. Nos artigos que adicionaste, toca em **⋯** para **Editar** ou **Eliminar**. Para corrigir uma categoria, escolhe **Editar**, muda a **Categoria** e toca em **Guardar**. As escolhas do grupo mantêm-se.
 
 As três listas estão agrupadas por categoria. Tanto as categorias como os artigos seguem a ordem alfabética portuguesa. Abre **Filtros** para escolher a categoria, o estado ou **Só o que quero**. Podes combinar os filtros com a pesquisa.
 

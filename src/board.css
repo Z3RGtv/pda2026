@@ -570,6 +570,50 @@ button.only-mine {
 .row .product:active {
   color: var(--deep);
 }
+.item-actions button {
+  flex: 1;
+  min-height: 46px;
+  padding: 0 8px;
+}
+.actions button.red {
+  color: #b52940;
+}
+:root[data-theme='dark'] .actions button.red {
+  color: #ff97a8;
+}
+.actions button.danger:hover {
+  background: #ad2139;
+}
+@media screen {
+  .table .row .more {
+    display: inline-flex;
+    color: var(--gray);
+    min-height: 44px;
+    width: 100%;
+    max-width: 44px;
+  }
+  .table .row .more:hover {
+    color: var(--deep);
+    background: #9075fa1a;
+  }
+}
+@media screen and (max-width: 700px) {
+  .table.editable {
+    --slot: clamp(47px, 13.5vw, 59px);
+    --pad: 4px;
+    --columns: minmax(0, 1fr) var(--slot) var(--slot) 40px;
+  }
+  .table.editable:not(.all) {
+    --columns: minmax(0, 1fr) 79px 40px;
+  }
+  .table.editable .summary {
+    flex-wrap: wrap;
+    gap: 2px 8px;
+  }
+  .table.editable .summary .to-buy {
+    white-space: normal;
+  }
+}
 @media screen and (max-width: 700px) {
   html {
     scroll-padding-top: 48px;

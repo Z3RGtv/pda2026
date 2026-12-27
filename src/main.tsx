@@ -20,6 +20,7 @@ import {
   Search,
   Share2,
   ShoppingCart,
+  Trash2,
   Users,
 } from 'lucide-react'
 import {
@@ -56,7 +57,18 @@ const tabs = [
   { id: 'mine', name: 'O que levo', Icon: Backpack },
 ] as const
 const address = 'https://z3rgtv.github.io/pda2026/'
-type Dialog = 'add' | 'edit' | 'help' | 'account' | 'share' | 'participants' | 'detail' | 'copy' | null
+type Dialog =
+  | 'add'
+  | 'edit'
+  | 'manage'
+  | 'delete'
+  | 'help'
+  | 'account'
+  | 'share'
+  | 'participants'
+  | 'detail'
+  | 'copy'
+  | null
 
 function Summary({
   item,
@@ -160,9 +172,10 @@ function App() {
       search('')
     }
   }, [loading, items.length])
-  function detail(id: string) {
+  function detail(id: string, view: 'detail' | 'manage' = 'detail') {
+    say('')
     select(id)
-    open('detail')
+    open(view)
   }
   const close = () => {
     if (!busy) open(null)
@@ -171,14 +184,29 @@ function App() {
     const ok = await act(cmd)
     if (ok) {
       open(null)
-      if (cmd.op === 'add' || cmd.op === 'edit') show('all')
+      if (cmd.op === 'add') show('all')
+      if (cmd.op === 'edit') {
+        if (cat && cat !== cmd.category) setSelection((prev) => ({ ...prev, category: '' }))
+        if (
+          query &&
+          !norm(
+            [cmd.name, cmd.category, cmd.quantity, ...(item?.brings.map(name) ?? [])].join(' '),
+          ).includes(norm(query))
+        )
+          search('')
+        requestAnimationFrame(() =>
+          document.getElementById('item-' + cmd.id)?.scrollIntoView({ block: 'center' }),
+        )
+      }
       if (!guest)
         say(
           cmd.op === 'delete'
-            ? 'Artigo removido.'
+            ? 'Artigo eliminado.'
             : cmd.op === 'add'
               ? 'Artigo adicionado.'
-              : 'Alterações guardadas.',
+              : cmd.op === 'edit' && item?.category !== cmd.category
+                ? 'Movido para ' + cmd.category + '.'
+                : 'Alterações guardadas.',
         )
     }
     return ok
@@ -333,7 +361,10 @@ function App() {
                     copy={() => copy(toText(rows, tab))}
                   />
                 )}
-                <section className={'table ' + tab} aria-label={tabs.find((t) => t.id === tab)?.name}>
+                <section
+                  className={'table ' + tab + (rows.some((i) => i.creator === me) ? ' editable' : '')}
+                  aria-label={tabs.find((t) => t.id === tab)?.name}
+                >
                   {rows.map((i, index) => {
                     const mine = i.brings.includes(me)
                     const multiple = i.brings.length > 1
@@ -357,7 +388,7 @@ function App() {
                             )}
                           </div>
                         )}
-                        <article className={'row' + (done(i, tab) ? ' done' : '')}>
+                        <article id={'item-' + i.id} className={'row' + (done(i, tab) ? ' done' : '')}>
                           <button className="product" onClick={() => detail(i.id)}>
                             <img alt="" src={picture(i)} width="40" height="40" />
                             <span>
@@ -445,13 +476,17 @@ function App() {
                               text={tab === 'shop' ? 'Comprado' : 'Arrumado'}
                             />
                           )}
-                          <button
-                            className="icon more"
-                            aria-label={'Detalhes de ' + i.name}
-                            onClick={() => detail(i.id)}
-                          >
-                            <Ellipsis size={19} />
-                          </button>
+                          {i.creator === me && (
+                            <button
+                              className="icon more"
+                              aria-label={'Editar ou eliminar ' + i.name}
+                              aria-haspopup="dialog"
+                              title="Editar ou eliminar"
+                              onClick={() => detail(i.id, 'manage')}
+                            >
+                              <Ellipsis size={21} />
+                            </button>
+                          )}
                         </article>
                       </Fragment>
                     )
@@ -605,9 +640,10 @@ function App() {
             </form>
           </Modal>
         )}
-        {(dialog === 'add' || (dialog === 'edit' && item)) && (
+        {(dialog === 'add' || ((dialog === 'edit' || dialog === 'delete') && item?.creator === me)) && (
           <Editor
-            item={dialog === 'edit' ? item : undefined}
+            item={dialog === 'add' ? undefined : item}
+            deleting={dialog === 'delete'}
             initial={cat}
             cats={cats}
             items={items}
@@ -617,60 +653,67 @@ function App() {
             submit={submit}
           />
         )}
-        {dialog === 'detail' && item && (
+        {(dialog === 'detail' || dialog === 'manage') && item && (
           <Modal title={item.name} close={close}>
             <p>
               {item.category}
               {item.quantity ? ' · ' + item.quantity : ''}
             </p>
-            <div className="details">
-              <h3>Quem quer</h3>
-              {peopleList(item.wants)}
-              <h3>Quem leva</h3>
-              {peopleList(item.brings)}
-              {item.buyer && (
-                <p className="success">
-                  <CircleCheck size={16} />
-                  Comprado por {name(item.buyer)}
-                </p>
-              )}
-              {needs(item) && (
-                <p className="missing">
-                  <ShoppingCart size={16} />A comprar
-                </p>
-              )}
-            </div>
-            <div className="form-checks">
-              <Choice
-                label="Quero"
-                kind="wants"
-                text="Quero"
-                checked={item.wants.includes(me)}
-                change={(value) => act({ op: 'wants', id: item.id, value })}
-                disabled={busy}
-              />
-              <Choice
-                label="Levo"
-                kind="brings"
-                text="Levo"
-                checked={item.brings.includes(me)}
-                change={(value) => act({ op: 'brings', id: item.id, value })}
-                disabled={busy}
-              />
-            </div>
+            {dialog === 'detail' && (
+              <>
+                <div className="details">
+                  <h3>Quem quer</h3>
+                  {peopleList(item.wants)}
+                  <h3>Quem leva</h3>
+                  {peopleList(item.brings)}
+                  {item.buyer && (
+                    <p className="success">
+                      <CircleCheck size={16} />
+                      Comprado por {name(item.buyer)}
+                    </p>
+                  )}
+                  {needs(item) && (
+                    <p className="missing">
+                      <ShoppingCart size={16} />A comprar
+                    </p>
+                  )}
+                </div>
+                <div className="form-checks">
+                  <Choice
+                    label="Quero"
+                    kind="wants"
+                    text="Quero"
+                    checked={item.wants.includes(me)}
+                    change={(value) => act({ op: 'wants', id: item.id, value })}
+                    disabled={busy}
+                  />
+                  <Choice
+                    label="Levo"
+                    kind="brings"
+                    text="Levo"
+                    checked={item.brings.includes(me)}
+                    change={(value) => act({ op: 'brings', id: item.id, value })}
+                    disabled={busy}
+                  />
+                </div>
+              </>
+            )}
             {item.creator === me && (
-              <div className="actions">
+              <div className="actions item-actions">
                 <button className="secondary" disabled={busy} onClick={() => open('edit')}>
-                  <Pencil size={15} />
+                  <Pencil size={17} />
                   Editar
+                </button>
+                <button className="secondary red" disabled={busy} onClick={() => open('delete')}>
+                  <Trash2 size={17} />
+                  Eliminar
                 </button>
               </div>
             )}
           </Modal>
         )}
-        {(dialog === 'detail' || dialog === 'edit') && !item && (
-          <Modal title="Artigo removido" close={close}></Modal>
-        )}
+        {(dialog === 'detail' || dialog === 'edit' || dialog === 'manage' || dialog === 'delete') &&
+          !item && <Modal title="Artigo eliminado" close={close} />}
       </Notice.Provider>
       {!dialog && notice && (
         <div className="toast" role="status">

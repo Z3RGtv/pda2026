@@ -145,6 +145,7 @@ export function Faces({
 
 type EditorProps = {
   item?: Item
+  deleting?: boolean
   cats: string[]
   items: Item[]
   busy: boolean
@@ -153,7 +154,17 @@ type EditorProps = {
   signIn?: (credential: string) => void
   initial: string
 }
-export function Editor({ item, cats, items, busy, close, submit, initial, signIn }: EditorProps) {
+export function Editor({
+  item,
+  deleting = false,
+  cats,
+  items,
+  busy,
+  close,
+  submit,
+  initial,
+  signIn,
+}: EditorProps) {
   const [name, setName] = useState(item?.name || '')
   const [category, setCategory] = useState(item?.category || initial || 'Jantar')
   const [extra, setExtra] = useState('')
@@ -161,7 +172,7 @@ export function Editor({ item, cats, items, busy, close, submit, initial, signIn
   const [wants, setWants] = useState(false)
   const [brings, setBrings] = useState(false)
   const [showQuantity, setShowQuantity] = useState(!!item?.quantity)
-  const [confirm, setConfirm] = useState(false)
+  const [confirm, setConfirm] = useState(deleting)
   const choices = suggestions(items, category, name).filter((i) => norm(i.name) !== norm(name))
   const duplicate = items.some(
     (i) => i.id !== item?.id && norm(i.name) === norm(name.replace(/\s+/g, ' ')),
@@ -173,12 +184,16 @@ export function Editor({ item, cats, items, busy, close, submit, initial, signIn
     category: cats.find((c) => norm(c) === norm(chosen)) || chosen,
   }
   return (
-    <Modal title={confirm ? 'Remover artigo' : item ? 'Editar artigo' : 'Novo artigo'} close={close}>
+    <Modal title={confirm ? 'Eliminar artigo?' : item ? 'Editar artigo' : 'Novo artigo'} close={close}>
       {confirm && item ? (
         <>
-          <p>Remover «{item.name}» para todos?</p>
+          <p>«{item.name}» e as escolhas associadas vão desaparecer para todos.</p>
           <div className="actions">
-            <button className="secondary" onClick={() => setConfirm(false)}>
+            <button
+              className="secondary"
+              disabled={busy}
+              onClick={() => (deleting ? close() : setConfirm(false))}
+            >
               Cancelar
             </button>
             <button
@@ -186,7 +201,7 @@ export function Editor({ item, cats, items, busy, close, submit, initial, signIn
               disabled={busy}
               onClick={() => submit({ op: 'delete', id: item.id })}
             >
-              Remover
+              Eliminar
             </button>
           </div>
         </>
@@ -204,7 +219,6 @@ export function Editor({ item, cats, items, busy, close, submit, initial, signIn
             Nome
             <input
               required
-              autoFocus={!!item}
               aria-label="Nome do artigo"
               placeholder="Pão de alho"
               maxLength={70}
@@ -216,7 +230,11 @@ export function Editor({ item, cats, items, busy, close, submit, initial, signIn
           <label className="field">
             Categoria
             <span className="select">
-              <select value={category} onChange={(e) => setCategory(e.target.value)}>
+              <select
+                aria-label="Categoria"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+              >
                 {cats.map((c) => (
                   <option key={c}>{c}</option>
                 ))}
@@ -292,11 +310,12 @@ export function Editor({ item, cats, items, busy, close, submit, initial, signIn
               {item && (
                 <button
                   type="button"
-                  className="icon red"
-                  aria-label="Remover artigo"
+                  className="subtle red"
+                  disabled={busy}
                   onClick={() => setConfirm(true)}
                 >
                   <Trash2 size={18} />
+                  Eliminar
                 </button>
               )}
 
