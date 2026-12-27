@@ -32,7 +32,6 @@ export function Theme() {
       </button>
       {dialog && (
         <Modal title="Tema" close={() => open(false)}>
-          <p>O modo automático acompanha o tema do teu dispositivo.</p>
           <div className="themes">
             {choices.map(({ id, title, Icon }) => (
               <button

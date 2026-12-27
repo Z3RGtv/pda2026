@@ -13,23 +13,20 @@ import {
   Copy,
   Ellipsis,
   Heart,
-  SlidersHorizontal,
   LogOut,
   Pencil,
   Plus,
-  Printer,
   RefreshCw,
   Search,
   Share2,
   ShoppingCart,
   Users,
-  X,
 } from 'lucide-react'
 import {
   categories,
   compare,
   matches,
-  type Filter,
+  type Item,
   done,
   list,
   needs,
@@ -42,7 +39,8 @@ import {
 import { Avatar, CategoryIcon, Choice, Editor, Faces, Modal, Notice } from './Controls'
 import { Celebration } from './Celebration'
 import { useParty } from './useParty'
-import { Google, GoogleMark } from './Google'
+import { Filters, noFilters, type Selection } from './Filters'
+import { Google } from './Google'
 import { Theme } from './Theme'
 import { picture } from './pictures'
 import '@fontsource-variable/dm-sans'
@@ -58,17 +56,67 @@ const tabs = [
   { id: 'mine', name: 'O que levo', Icon: Backpack },
 ] as const
 const address = 'https://z3rgtv.github.io/pda2026/'
-type Dialog =
-  'add' | 'edit' | 'help' | 'account' | 'sign' | 'share' | 'participants' | 'detail' | 'copy' | null
+type Dialog = 'add' | 'edit' | 'help' | 'account' | 'share' | 'participants' | 'detail' | 'copy' | null
+
+function Summary({
+  item,
+  me,
+  name,
+  tab,
+}: {
+  tab: Tab
+  item: Item
+  me: string
+  name: (id: string) => string
+}) {
+  const first = item.brings[0]
+  if (tab !== 'all') {
+    if (!item.wants.length) return null
+    return (
+      <small className="summary">
+        <span>
+          <Heart size={13} />
+          {personCount(item.wants.length)}
+        </span>
+      </small>
+    )
+  }
+  if (!item.buyer && !first && !item.wants.length) return null
+  return (
+    <small className="summary">
+      {item.wants.length > 0 && (
+        <span aria-label={personCount(item.wants.length) + ' com interesse'}>
+          <Heart size={13} />
+          {item.wants.length}
+        </span>
+      )}
+      {item.buyer ? (
+        <span className="bought">
+          <CircleCheck size={13} />
+          Comprado
+        </span>
+      ) : first ? (
+        <span title={item.brings.map(name).join(', ')}>
+          <Backpack size={13} />
+          <span className="truncate">{first === me ? 'Tu' : name(first)}</span>
+          {item.brings.length > 1 && ' +' + (item.brings.length - 1)}
+        </span>
+      ) : (
+        <span className="to-buy">
+          <ShoppingCart size={13} />A comprar
+        </span>
+      )}
+    </small>
+  )
+}
 
 function App() {
   const { board, guest, loading, busy, saving, offline, act, enter, exit, notice, say } = useParty()
   const [dialog, open] = useState<Dialog>(null)
   const [selected, select] = useState('')
   const [tab, setTab] = useState<Tab>('all')
-  const [cat, setCat] = useState('')
-  const [wanted, setWanted] = useState(false)
-  const [status, setStatus] = useState<Filter>('all')
+  const [selection, setSelection] = useState<Selection>(noFilters)
+  const { category: cat, wanted, status } = selection
   const [query, search] = useState('')
   const [text, setText] = useState('')
   const { me, items, people } = board
@@ -81,6 +129,7 @@ function App() {
     mine: items.filter((i) => i.brings.includes(me)).length,
   }
   const allRows = list(board, tab)
+  const availableCategories = new Set(allRows.map((i) => i.category))
   const rows = allRows.filter(
     (i) =>
       (!cat || i.category === cat) &&
@@ -88,26 +137,29 @@ function App() {
       matches(i, me, status, tab) &&
       norm([i.name, i.category, i.quantity, ...i.brings.map(name)].join(' ')).includes(norm(query)),
   )
-  const filtered = !!(cat || query || wanted || status !== 'all')
+  const filtered = allRows.length > 0 && !!(cat || query || wanted || status !== 'all')
   const finished = rows.filter((i) => done(i, tab)).length
   function show(next: Tab) {
     setTab(next)
-    setCat('')
-    setWanted(false)
-    setStatus('all')
+    setSelection(noFilters)
     search('')
     say('')
-    const filters = document.querySelector('.filters')
-    if (filters && filters.getBoundingClientRect().top <= 0) window.scrollTo({ top: 0 })
-    document.querySelector('.categories')?.scrollTo({ left: 0 })
+    window.scrollTo({ top: 0 })
   }
   useEffect(() => {
     open((current) => (!guest && current === 'add' ? 'add' : null))
     show('all')
   }, [guest])
   useEffect(() => {
-    if (cat && !cats.includes(cat)) setCat('')
+    if (cat && !cats.includes(cat)) setSelection((prev) => ({ ...prev, category: '' }))
   }, [cat, cats])
+  useEffect(() => {
+    if (!loading && !items.length) {
+      setTab('all')
+      setSelection(noFilters)
+      search('')
+    }
+  }, [loading, items.length])
   function detail(id: string) {
     select(id)
     open('detail')
@@ -141,22 +193,15 @@ function App() {
       open('copy')
     }
   }
-  const guestLogin = (
-    <button className="secondary login" onClick={() => open('sign')}>
-      <GoogleMark />
-      Entrar<span className="wide"> com Google</span>
-    </button>
-  )
   const peopleList = (ids: string[]) =>
     ids.length === 0 ? (
-      <span className="muted">Ninguém ainda</span>
+      <span className="muted">Ninguém</span>
     ) : (
       <div className="people">
         {ids.map((id) => (
           <span key={id}>
             <Avatar id={id} name={name(id)} />
-            {name(id)}
-            {me === id ? ' (tu)' : ''}
+            {me === id ? 'Tu' : name(id)}
           </span>
         ))}
       </div>
@@ -170,55 +215,58 @@ function App() {
             Meia-Noite
           </button>
           <nav>
-            <button className="subtle help" onClick={() => open('help')} aria-label="Como funciona">
+            <button
+              className="subtle help"
+              title="Como funciona"
+              onClick={() => open('help')}
+              aria-label="Como funciona"
+            >
               <CircleHelp size={18} />
-              <span>Como funciona</span>
             </button>
             <Theme />
-            <button className="subtle" aria-label="Partilhar" onClick={() => open('share')}>
+            <button
+              className="subtle"
+              title="Partilhar"
+              aria-label="Partilhar"
+              onClick={() => open('share')}
+            >
               <Share2 size={17} />
-              <span>Partilhar</span>
             </button>
-            {guest ? (
-              guestLogin
-            ) : loading ? (
-              <button className="icon" aria-label="Sair" onClick={exit}>
-                <LogOut size={18} />
-              </button>
-            ) : (
-              <button className="account" onClick={() => open('account')} aria-label="A minha conta">
-                <Avatar id={me} name={name(me)} />
-                <span>{name(me)}</span>
-                <ChevronDown size={16} />
-              </button>
-            )}
+            {!guest &&
+              (loading ? (
+                <button className="icon" aria-label="Sair" onClick={exit}>
+                  <LogOut size={18} />
+                </button>
+              ) : (
+                <button className="account" onClick={() => open('account')} aria-label="A minha conta">
+                  <Avatar id={me} name={name(me)} />
+                  <span>{name(me)}</span>
+                  <ChevronDown size={16} />
+                </button>
+              ))}
           </nav>
           {saving && <div className="saving" role="status" aria-label="A guardar alterações" />}
         </div>
       </header>
-      <main className="wrap">
+      <main className={guest ? 'wrap guest' : 'wrap board'}>
         <section className="banner">
           <Celebration />
           <div className="event">
             <div className="date">
               <CalendarDays size={16} strokeWidth={2.2} />
-              31 de dezembro de 2026
+              31 dez 2026
             </div>
             <h1>Passagem de&nbsp;Ano</h1>
-            {guest ? (
-              <div className="attendance invite">Combina com o grupo quem leva o quê.</div>
-            ) : (
-              !loading && (
-                <div className="attendance">
-                  <button onClick={() => open('participants')}>
-                    <Faces ids={people.map((p) => p.id)} name={name} max={4} />
-                    <span>
-                      {people.length} {people.length === 1 ? 'participante' : 'participantes'}
-                    </span>
-                    <ChevronRight size={14} />
-                  </button>
-                </div>
-              )
+            {!guest && !loading && (
+              <div className="attendance">
+                <button onClick={() => open('participants')}>
+                  <Faces ids={people.map((p) => p.id)} name={name} max={4} />
+                  <span>
+                    {people.length} {people.length === 1 ? 'participante' : 'participantes'}
+                  </span>
+                  <ChevronRight size={14} />
+                </button>
+              </div>
             )}
           </div>
         </section>
@@ -230,145 +278,60 @@ function App() {
         )}
         {loading ? (
           <div className="empty">
-            <RefreshCw size={24} className="spin" />A abrir a lista do grupo…
+            <RefreshCw size={24} className="spin" />A abrir…
           </div>
         ) : (
           <>
-            <div className="tools">
-              <div className="tabs">
-                {tabs.map(({ id, name, Icon }) => (
-                  <button
-                    key={id}
-                    aria-pressed={tab === id}
-                    onClick={() => (guest && id !== 'all' ? open('sign') : show(id))}
-                  >
-                    <Icon size={19} />
-                    {name}
-                    {!guest && <span>{counts[id]}</span>}
-                  </button>
-                ))}
+            {!guest && items.length > 0 && (
+              <div className="tools">
+                <div className="tabs">
+                  {tabs.map(({ id, name, Icon }) => (
+                    <button key={id} aria-pressed={tab === id} onClick={() => show(id)}>
+                      <Icon size={19} />
+                      {name}
+                      {counts[id] > 0 && <span>{counts[id]}</span>}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  className="primary add"
+                  onClick={() => open('add')}
+                  aria-label="Adicionar artigo"
+                >
+                  <Plus size={19} strokeWidth={2.5} />
+                  <span className="add-label">Adicionar</span>
+                </button>
               </div>
-              <button className="primary add" onClick={() => open('add')} aria-label="Adicionar artigo">
-                <Plus size={19} strokeWidth={2.5} />
-                <span className="add-label">
-                  Adicionar<span> artigo</span>
-                </span>
-              </button>
-            </div>
+            )}
             {guest ? (
               <section className="table welcome">
                 <div className="welcome-icon">
                   <ClipboardList size={32} />
                 </div>
-                <h2>Entra para ver a lista do grupo</h2>
-                <p>Escolhe o que queres, combina o que levas e vê o que falta comprar.</p>
-                <button className="secondary login" onClick={() => open('sign')}>
-                  <GoogleMark />
-                  Entrar com Google
-                </button>
+                <h2>Quem leva o quê?</h2>
+                <div className="signin">
+                  {busy ? 'A entrar…' : dialog !== 'add' && <Google onEnter={enter} />}
+                </div>
+                <p className="small">Quem entrar vê o teu nome e as tuas escolhas.</p>
                 <button className="link" onClick={() => open('add')}>
                   Ver sugestões <ArrowRight size={16} />
                 </button>
               </section>
             ) : (
               <>
-                {!!items.length && (
-                  <>
-                    <div className="filters">
-                      <div className="categories">
-                        {['', ...cats].map((c) => (
-                          <button
-                            className="chip"
-                            key={c}
-                            aria-pressed={cat === c}
-                            onClick={() => setCat(c)}
-                          >
-                            <CategoryIcon category={c} />
-                            {c || 'Todos'}
-                          </button>
-                        ))}
-                      </div>
-                      <label className="search">
-                        <Search size={17} />
-                        <input
-                          aria-label="Pesquisar"
-                          placeholder="Pesquisar..."
-                          value={query}
-                          onChange={(e) => search(e.target.value)}
-                        />
-                        {!!query && (
-                          <button aria-label="Limpar pesquisa" onClick={() => search('')}>
-                            <X size={15} />
-                          </button>
-                        )}
-                      </label>
-                    </div>
-                    <div className="refine">
-                      <button className="chip" aria-pressed={wanted} onClick={() => setWanted(!wanted)}>
-                        <Heart size={16} fill={wanted ? 'currentColor' : 'none'} />
-                        Só o que quero
-                      </button>
-                      <label className={'status-select' + (status !== 'all' ? ' active' : '')}>
-                        <SlidersHorizontal size={15} />
-                        <select
-                          aria-label="Filtrar por estado"
-                          value={status}
-                          onChange={(e) => setStatus(e.target.value as Filter)}
-                        >
-                          <option value="all">Todos os estados</option>
-                          {tab === 'all' ? (
-                            <>
-                              <option value="missing">Por comprar</option>
-                              <option value="bringing">Já alguém leva</option>
-                            </>
-                          ) : (
-                            <>
-                              <option value="pending">
-                                {tab === 'shop' ? 'Por comprar' : 'Por arrumar'}
-                              </option>
-                              <option value="done">{tab === 'shop' ? 'Comprado' : 'Arrumado'}</option>
-                            </>
-                          )}
-                        </select>
-                        <ChevronDown size={14} />
-                      </label>
-                      {filtered && (
-                        <button className="link reset" onClick={() => show(tab)}>
-                          <X size={15} />
-                          Limpar filtros
-                        </button>
-                      )}
-                    </div>
-                  </>
-                )}
-                {tab !== 'all' && (
-                  <div className="list-tools">
-                    <div>
-                      <h2>{tab === 'shop' ? 'Compras do grupo' : 'A minha lista'}</h2>
-                      <small>
-                        {finished} de {rows.length}{' '}
-                        {tab === 'shop' ? 'comprados em grupo' : 'arrumados por mim'}
-                      </small>
-                    </div>
-                    <div className="group">
-                      <button
-                        className="secondary"
-                        disabled={!rows.length}
-                        onClick={() => copy(toText(rows, tab))}
-                      >
-                        <Copy size={16} />
-                        Copiar lista
-                      </button>
-                      <button
-                        aria-label="Imprimir lista"
-                        className="secondary print"
-                        disabled={!rows.length}
-                        onClick={() => window.print()}
-                      >
-                        <Printer size={17} />
-                      </button>
-                    </div>
-                  </div>
+                {!!allRows.length && (
+                  <Filters
+                    key={tab}
+                    tab={tab}
+                    categories={cats.filter((c) => availableCategories.has(c))}
+                    selection={selection}
+                    setSelection={setSelection}
+                    query={query}
+                    search={search}
+                    count={rows.length}
+                    finished={finished}
+                    copy={() => copy(toText(rows, tab))}
+                  />
                 )}
                 <section className={'table ' + tab} aria-label={tabs.find((t) => t.id === tab)?.name}>
                   {rows.map((i, index) => {
@@ -400,6 +363,7 @@ function App() {
                             <span>
                               {i.name}
                               {i.quantity && <small>{i.quantity}</small>}
+                              <Summary tab={tab} item={i} name={name} me={me} />
                             </span>
                           </button>
                           <button
@@ -407,11 +371,15 @@ function App() {
                             title={i.wants.map(name).join(', ') || 'Ninguém ainda'}
                             onClick={() => detail(i.id)}
                           >
-                            <span className="mobile-prefix">Querem</span>
                             {i.wants.length ? (
                               <>
                                 <Faces ids={i.wants} max={3} name={name} />
-                                <span className="count">{i.wants.length}</span>
+                                <span
+                                  className="count"
+                                  data-unit={i.wants.length === 1 ? ' pessoa' : ' pessoas'}
+                                >
+                                  {i.wants.length}
+                                </span>
                               </>
                             ) : (
                               <span className="muted">—</span>
@@ -425,7 +393,6 @@ function App() {
                               </span>
                             ) : multiple ? (
                               <>
-                                <span className="mobile-prefix">Levam</span>
                                 <Faces ids={i.brings} max={2} name={name} />
                                 <span className="provider-names">
                                   {i.brings
@@ -436,7 +403,6 @@ function App() {
                               </>
                             ) : i.brings.length ? (
                               <>
-                                <span className="mobile-prefix">Leva</span>
                                 <Avatar id={i.brings[0]} name={name(i.brings[0])} />
                                 <span className="provider-names">{mine ? 'Tu' : name(i.brings[0])}</span>
                               </>
@@ -507,13 +473,12 @@ function App() {
                             <CheckCheck size={32} />
                           )}
                           {tab === 'shop' ? (
-                            'Não há compras pendentes.'
+                            'Nada por comprar.'
                           ) : tab === 'mine' ? (
-                            'Marca «Levo» nos artigos que vais levar.'
+                            'Marca «Levo» na lista geral.'
                           ) : (
                             <>
-                              <h2>A lista ainda está vazia</h2>
-                              <p>Adiciona o primeiro artigo ou escolhe uma sugestão.</p>
+                              <h2>Lista vazia</h2>
                               <button className="primary" onClick={() => open('add')}>
                                 <Plus size={18} />
                                 Adicionar artigo
@@ -532,17 +497,6 @@ function App() {
                 </section>
               </>
             )}
-            <footer>
-              {!guest && (
-                <span>
-                  <i />
-                  As alterações do grupo aparecem automaticamente.
-                </span>
-              )}
-              <button className="link small-help" onClick={() => open('help')}>
-                Como funciona
-              </button>
-            </footer>
           </>
         )}
       </main>
@@ -550,63 +504,34 @@ function App() {
         {dialog === 'help' && (
           <Modal title="Como funciona" close={close}>
             <div className="explain">
-              {guest && <p>Entra com o Google para veres e alterares a lista do grupo.</p>}
-              <h3>
-                <Plus size={19} />
-                Adiciona um artigo
-              </h3>
-              <p>Escolhe uma sugestão ou escreve um nome e uma categoria. Confirma com «Adicionar».</p>
-              <h3>
+              <p>
                 <Heart size={18} />
-                Só o que quero
-              </h3>
-              <p>
-                Vê apenas os artigos em que marcaste «Quero». Combina o filtro com a categoria, o estado
-                e a pesquisa.
+                <span>
+                  <b>Quero</b> marca o teu interesse.
+                </span>
               </p>
-              <h3>
-                <ShoppingCart size={18} />
-                Quero
-              </h3>
               <p>
-                Se alguém quiser um artigo e ninguém o levar, entra nas compras do grupo. Quando o
-                comprares, marca-o como comprado.
-              </p>
-              <h3>
                 <Backpack size={18} />
-                Levo
-              </h3>
-              <p>
-                Assume que levas o artigo. Vai para «O que levo», onde podes marcar o que já arrumaste.
-                Podes assinalar as duas caixas.
+                <span>
+                  <b>Levo</b> põe o artigo na tua lista.
+                </span>
               </p>
-              <h3>
-                <Users size={18} />
-                Quem participa
-              </h3>
               <p>
-                Abre um artigo para veres todos os nomes. Qualquer pessoa com conta Google pode entrar e
-                ver as escolhas do grupo.
+                <ShoppingCart size={18} />
+                <span>
+                  Se alguém quiser e ninguém levar, vai para <b>A comprar</b>.
+                </span>
+              </p>
+              <p>
+                <Users size={18} />
+                <span>Toca num artigo para ver os nomes.</span>
               </p>
             </div>
-            {guest && <div className="actions">{guestLogin}</div>}
-          </Modal>
-        )}
-        {dialog === 'sign' && (
-          <Modal title="Entrar na festa" close={close}>
-            <p>
-              Entra com a tua conta Google para veres a lista do grupo e partilhares as tuas escolhas.
-            </p>
-            <div className="signin">{busy ? 'A entrar…' : <Google onEnter={enter} />}</div>
-            <p className="small">
-              Qualquer pessoa com conta Google pode participar e ver o teu nome e as tuas escolhas. Podes
-              mudar o nome na tua conta. O teu email não é mostrado.
-            </p>
           </Modal>
         )}
         {dialog === 'share' && (
           <Modal title="Partilhar a festa" close={close}>
-            <p>Envia este link ao grupo. Qualquer pessoa que entre com o Google pode participar.</p>
+            <p>Qualquer pessoa com Google pode entrar.</p>
             <img
               className="qr"
               src="./festa-qr.png"
@@ -614,13 +539,7 @@ function App() {
               width="172"
               height="172"
             />
-            <input
-              className="share"
-              aria-label="Link da festa"
-              readOnly
-              value={address}
-              onFocus={(e) => e.target.select()}
-            />
+
             <div className="actions">
               {typeof navigator.share === 'function' && (
                 <button
@@ -671,7 +590,7 @@ function App() {
               }}
             >
               <label className="field">
-                Nome visível para o grupo
+                Nome no grupo
                 <input required name="name" maxLength={36} defaultValue={name(me)} />
               </label>
               <div className="actions">
@@ -703,10 +622,9 @@ function App() {
             <p>
               {item.category}
               {item.quantity ? ' · ' + item.quantity : ''}
-              {item.creator ? ' · Adicionado por ' + name(item.creator) : ' · Sugestão inicial'}
             </p>
             <div className="details">
-              <h3>Quem quer · {personCount(item.wants.length)}</h3>
+              <h3>Quem quer</h3>
               {peopleList(item.wants)}
               <h3>Quem leva</h3>
               {peopleList(item.brings)}
@@ -718,8 +636,7 @@ function App() {
               )}
               {needs(item) && (
                 <p className="missing">
-                  <ShoppingCart size={16} />
-                  Na lista de compras
+                  <ShoppingCart size={16} />A comprar
                 </p>
               )}
             </div>
@@ -741,23 +658,18 @@ function App() {
                 disabled={busy}
               />
             </div>
-            <div className="actions">
-              {item.creator === me && (
+            {item.creator === me && (
+              <div className="actions">
                 <button className="secondary" disabled={busy} onClick={() => open('edit')}>
                   <Pencil size={15} />
                   Editar
                 </button>
-              )}
-              <button className="primary" disabled={busy} onClick={close}>
-                Fechar
-              </button>
-            </div>
+              </div>
+            )}
           </Modal>
         )}
         {(dialog === 'detail' || dialog === 'edit') && !item && (
-          <Modal title="Artigo removido" close={close}>
-            <p>O artigo já não faz parte da lista.</p>
-          </Modal>
+          <Modal title="Artigo removido" close={close}></Modal>
         )}
       </Notice.Provider>
       {!dialog && notice && (

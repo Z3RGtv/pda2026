@@ -16,7 +16,6 @@
     .table,
     .chip,
     dialog,
-    .search,
     .tools {
       background: var(--raised);
       border-color: var(--line);
@@ -34,18 +33,14 @@
     .icon,
     .row .more,
     .muted,
-    .search,
     .secondary,
     .chip,
     dialog p,
     .choice-label,
-    footer,
     .done .product > span {
       color: #c3c2d7;
     }
-    .table-head,
-    .mobile-prefix,
-    .search input::placeholder {
+    .table-head {
       color: var(--dim);
     }
     .table-head {
@@ -149,16 +144,12 @@
     }
     .field input,
     select,
-    .share,
     textarea,
     .form-checks label,
     .people > span {
       background: var(--field);
       border-color: #3a3955;
       color: inherit;
-    }
-    .search input {
-      color: #f6f5ff;
     }
     .toast {
       background: #e8e1ff;
@@ -184,9 +175,6 @@
     .tabs button[aria-pressed='true'] span {
       background: #8155f5;
       color: white;
-    }
-    .search {
-      box-shadow: -10px 0 13px #10101e;
     }
   }
 }

@@ -4,13 +4,13 @@
 
 ## Como participar
 
-1. Toca em **Entrar** e continua com a tua conta Google. A lista começa vazia e só mostra artigos adicionados pelo grupo.
-2. Usa **+** para propor um artigo. As sugestões variam conforme a categoria selecionada e o texto que escreves. Só entram na lista quando confirmas com **Adicionar**. Indica a quantidade total se já a souberes. Podes criar uma categoria ao adicionar ou editar um artigo.
+1. Toca em **Continuar com a Google**. A lista começa vazia e só mostra artigos adicionados pelo grupo.
+2. Usa **Adicionar artigo** ou **+**. As sugestões variam conforme a categoria selecionada e o texto que escreves. Só entram na lista quando confirmas com **Adicionar**. Usa **+ Quantidade** para indicar o total. Podes criar uma categoria ao adicionar ou editar um artigo.
 3. Marca **Quero** para mostrar interesse. Se ninguém se oferecer para levar o artigo, este aparece em **A comprar**.
 4. Marca **Levo** para assumir o compromisso. O artigo fica em **O que levo**. Podes marcar as duas caixas.
 5. Toca no artigo para veres todos os nomes. Podes editar e remover os artigos que adicionaste.
 
-As três listas estão agrupadas por categoria. Tanto as categorias como os artigos seguem a ordem alfabética portuguesa. Combina **Só o que quero** com a categoria, a pesquisa e o estado para reduzir a lista.
+As três listas estão agrupadas por categoria. Tanto as categorias como os artigos seguem a ordem alfabética portuguesa. Abre **Filtros** para escolher a categoria, o estado ou **Só o que quero**. Podes combinar os filtros com a pesquisa.
 
 Um artigo comprado fica assinalado para todos. A marca de arrumado é individual. Copiar ou imprimir uma lista respeita os filtros ativos. As quantidades são informativas. Uma oferta cobre o artigo inteiro.
 

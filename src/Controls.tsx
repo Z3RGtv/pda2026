@@ -25,7 +25,7 @@ export function Modal({
   close,
 }: {
   title: string
-  children: ReactNode
+  children?: ReactNode
   close: () => void
 }) {
   const notice = useContext(Notice)
@@ -160,8 +160,9 @@ export function Editor({ item, cats, items, busy, close, submit, initial, signIn
   const [quantity, setQuantity] = useState(item?.quantity || '')
   const [wants, setWants] = useState(false)
   const [brings, setBrings] = useState(false)
+  const [showQuantity, setShowQuantity] = useState(!!item?.quantity)
   const [confirm, setConfirm] = useState(false)
-  const choices = suggestions(items, category, name)
+  const choices = suggestions(items, category, name).filter((i) => norm(i.name) !== norm(name))
   const duplicate = items.some(
     (i) => i.id !== item?.id && norm(i.name) === norm(name.replace(/\s+/g, ' ')),
   )
@@ -172,13 +173,10 @@ export function Editor({ item, cats, items, busy, close, submit, initial, signIn
     category: cats.find((c) => norm(c) === norm(chosen)) || chosen,
   }
   return (
-    <Modal
-      title={confirm ? 'Remover artigo?' : item ? 'Editar artigo' : 'Adicionar artigo'}
-      close={close}
-    >
+    <Modal title={confirm ? 'Remover artigo' : item ? 'Editar artigo' : 'Novo artigo'} close={close}>
       {confirm && item ? (
         <>
-          <p>«{item.name}» e as escolhas de todas as pessoas vão sair da lista.</p>
+          <p>Remover «{item.name}» para todos?</p>
           <div className="actions">
             <button className="secondary" onClick={() => setConfirm(false)}>
               Cancelar
@@ -203,17 +201,18 @@ export function Editor({ item, cats, items, busy, close, submit, initial, signIn
           }}
         >
           <label className="field">
-            Nome do artigo
+            Nome
             <input
               required
               autoFocus={!!item}
-              placeholder="Ex. Pão de alho"
+              aria-label="Nome do artigo"
+              placeholder="Pão de alho"
               maxLength={70}
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
           </label>
-          {duplicate && <p className="error">Este artigo já existe na lista geral.</p>}
+          {duplicate && <p className="error">Já está na lista.</p>}
           <label className="field">
             Categoria
             <span className="select">
@@ -240,7 +239,7 @@ export function Editor({ item, cats, items, busy, close, submit, initial, signIn
           )}
           {!item && !!choices.length && (
             <div className="suggestions">
-              <small>Sugestões{norm(name) ? '' : ' de ' + category.toLocaleLowerCase('pt-PT')}</small>
+              <small>Sugestões</small>
               <div>
                 {choices.map((idea) => (
                   <button
@@ -260,17 +259,23 @@ export function Editor({ item, cats, items, busy, close, submit, initial, signIn
               </div>
             </div>
           )}
-          <label className="field">
-            <span>
-              Quantidade <small>(opcional)</small>
-            </span>
-            <input
-              maxLength={40}
-              placeholder="Ex. 2 caixas de 12"
-              value={quantity}
-              onChange={(e) => setQuantity(e.target.value)}
-            />
-          </label>
+          {showQuantity ? (
+            <label className="field">
+              Quantidade
+              <input
+                maxLength={40}
+                autoFocus={!item?.quantity}
+                placeholder="2 caixas"
+                value={quantity}
+                onChange={(e) => setQuantity(e.target.value)}
+              />
+            </label>
+          ) : (
+            <button className="link quantity-link" type="button" onClick={() => setShowQuantity(true)}>
+              <Plus size={16} />
+              Quantidade
+            </button>
+          )}
           {!item && (
             <div className="form-checks">
               <Choice label="Quero" kind="wants" checked={wants} change={setWants} text="Quero" />
@@ -279,7 +284,7 @@ export function Editor({ item, cats, items, busy, close, submit, initial, signIn
           )}
           {signIn ? (
             <div className="enter-draft">
-              <p className="small">Entra para confirmar o artigo na lista do grupo.</p>
+              <p className="small">Entra para adicionar.</p>
               {busy ? 'A entrar…' : <Google onEnter={signIn} />}
             </div>
           ) : (
@@ -294,9 +299,7 @@ export function Editor({ item, cats, items, busy, close, submit, initial, signIn
                   <Trash2 size={18} />
                 </button>
               )}
-              <button type="button" className="secondary" onClick={close}>
-                Cancelar
-              </button>
+
               <button
                 className="primary"
                 disabled={busy || !fields.name || !fields.category || duplicate}
