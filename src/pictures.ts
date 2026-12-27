@@ -28,18 +28,40 @@ import pic26 from '@lobehub/fluent-emoji-3d/assets/1f35d.webp'
 import pic27 from '@lobehub/fluent-emoji-3d/assets/1f950.webp'
 import pic28 from '@lobehub/fluent-emoji-3d/assets/1f9c1.webp'
 import pic29 from '@lobehub/fluent-emoji-3d/assets/1f968.webp'
-import {norm,type Item} from './model'
-const byCategory:Record<string,string> = {
-  Jantar:pic12, Petiscos:pic29, Bebidas:pic25, Sobremesas:pic28, Diversão:pic19, Material:pic20
+import { norm, type Item } from './model'
+const byCategory: Record<string, string> = {
+  Jantar: pic12,
+  Petiscos: pic29,
+  Bebidas: pic25,
+  Sobremesas: pic28,
+  Diversão: pic19,
+  Material: pic20,
 }
-const named:[RegExp,string][] = [
-  [/pizz/,pic0],[/queijo|tabua/,pic1],[/espumante|champan|sidra/,pic2],[/tabuleiro|dad[oa]s|jogo/,pic3],
-  [/coluna|altifalante|som|musica/,pic4],[/bolo|tarte/,pic5],[/gelo/,pic6],
-  [/batata/,pic7],[/agua/,pic8],[/passas|uvas/,pic9],[/copo|sumo|cola|refrigerante/,pic10],[/cartas|^uno$/,pic11],
-  [/bife|carne|picanha/,pic13],[/sandes|sanduiche/,pic15],[/cerveja|imperial/,pic16],
-  [/presente|prenda/,pic17],[/salada/,pic21],[/vinho/,pic22],[/hamburg/,pic23],[/bolacha/,pic24],
-  [/massa|esparguete/,pic26],[/pao|croissant/,pic27],[/cocktail|gin\b/,pic25],
+const named: [RegExp, string][] = [
+  [/pizz/, pic0],
+  [/queijo|tabua/, pic1],
+  [/espumante|champan|sidra/, pic2],
+  [/tabuleiro|dad[oa]s|jogo/, pic3],
+  [/coluna|altifalante|som|musica/, pic4],
+  [/bolo|tarte/, pic5],
+  [/gelo/, pic6],
+  [/batata/, pic7],
+  [/agua/, pic8],
+  [/passas|uvas/, pic9],
+  [/copo|sumo|cola|refrigerante/, pic10],
+  [/cartas|^uno$/, pic11],
+  [/bife|carne|picanha/, pic13],
+  [/sandes|sanduiche/, pic15],
+  [/cerveja|imperial/, pic16],
+  [/presente|prenda/, pic17],
+  [/salada/, pic21],
+  [/vinho/, pic22],
+  [/hamburg/, pic23],
+  [/bolacha/, pic24],
+  [/massa|esparguete/, pic26],
+  [/pao|croissant/, pic27],
+  [/cocktail|gin\b/, pic25],
 ]
-export function picture(i:Item){
-  return named.find(([re])=>re.test(norm(i.name)))?.[1] ?? byCategory[i.category] ?? pic18
+export function picture(i: Item) {
+  return named.find(([re]) => re.test(norm(i.name)))?.[1] ?? byCategory[i.category] ?? pic18
 }

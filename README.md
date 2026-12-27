@@ -1,0 +1,30 @@
+# Meia-Noite
+
+[Abre a festa de 31 de dezembro de 2026](https://z3rgtv.github.io/pda2026/) no telemóvel ou no computador. Também podes usar o [código QR](public/festa-qr.png).
+
+## Como participar
+
+1. Toca em **Entrar** e continua com a tua conta Google. Até entrares, os nomes e as escolhas são fictícios e as alterações da demonstração não são guardadas.
+2. Usa **+** para propor um artigo. Indica a quantidade total se já a souberes. Podes criar uma categoria ao adicionar ou editar um artigo.
+3. Marca **Quero** para mostrar interesse. Se ninguém se oferecer para levar o artigo, este aparece em **A comprar**.
+4. Marca **Levo** para assumir o compromisso. O artigo fica em **O que levo**. Podes marcar as duas caixas.
+5. Toca no artigo para veres todos os nomes. Podes editar e remover os artigos que adicionaste.
+
+Um artigo comprado fica assinalado para todos. A marca de arrumado é individual. Copiar ou imprimir uma lista respeita os filtros ativos. As quantidades são informativas. Uma oferta cobre o artigo inteiro.
+
+## Acesso e dados
+
+Qualquer pessoa com uma conta Google pode participar e ver nomes, interesses, artigos, responsáveis e compras. Usa o botão de conta para alterar o nome apresentado ou sair. A aplicação não guarda os endereços de email nem as fotos de perfil. Não coloques dados confidenciais na lista.
+
+O serviço valida o ID token da Google e cria uma sessão própria de até sete dias, guardada em `sessionStorage` no separador atual. Fechar o separador pode pedir nova autenticação. A identidade estável é o `sub` do Google. O cliente recebe identificadores internos. O tema é guardado neste dispositivo. Para adicionar um atalho, usa **Adicionar ao ecrã principal** no menu do navegador.
+
+## Desenvolvimento
+
+É necessário Node.js 24. Usa `npm ci`, `npm test` e `npm run dev`. A demonstração funciona localmente. O login e a API estão configurados para a origem publicada. Para usar outra origem, configura o cliente Google, a origem CORS da função e a ligação usada no botão de partilha e no QR.
+
+- `src/` contém o cliente React, as regras de apresentação, os temas e a interação com a API. A lista é atualizada após cada alteração e a cada dez segundos enquanto o separador está visível.
+- `supabase/migrations/` contém a criação do esquema e as sugestões iniciais. A base de produção já foi inicializada. Não reapliques o ficheiro sobre a base existente.
+- `supabase/functions/festa/index.ts` valida a identidade com as chaves públicas Google. A função usa as credenciais de servidor fornecidas pelo ambiente Supabase. O acesso direto às tabelas está fechado aos clientes. As únicas operações expostas pela função usam a identidade verificada da sessão.
+- A função e a base de dados são geridas separadamente da publicação do site. A ação do GitHub testa e publica a pasta `dist` no GitHub Pages após cada alteração à rama `main`.
+
+As licenças de bibliotecas, fontes e ilustrações de artigos estão em [THIRD_PARTY_NOTICES.txt](public/THIRD_PARTY_NOTICES.txt).
