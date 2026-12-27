@@ -3,7 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#201a46">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="manifest" href="./app.webmanifest">
+  <link rel="apple-touch-icon" href="./touch.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Meia-Noite">
+  <script>
+    const preference = localStorage.getItem('meia-noite:tema')
+    if (preference === 'dark' || (preference !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches))
+      document.documentElement.dataset.theme = 'dark'
+  </script>
   <meta name="robots" content="noindex,nofollow">
   <meta name="referrer" content="strict-origin">
   <meta name="description" content="Combina o jantar, os petiscos, as bebidas e os jogos da Passagem de Ano. Vê o que falta comprar e o que vais levar.">

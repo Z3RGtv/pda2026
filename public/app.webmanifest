@@ -1,0 +1,15 @@
+{
+  "id": "./",
+  "name": "Meia-Noite · Passagem de Ano",
+  "short_name": "Meia-Noite",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1b1831",
+  "theme_color": "#1b1831",
+  "lang": "pt-PT",
+  "icons": [
+    {"src":"icon-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"icon-512.png","sizes":"512x512","type":"image/png"}
+  ]
+}

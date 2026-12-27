@@ -1,0 +1,52 @@
+@media screen{
+  :root[data-theme=dark]{
+    color-scheme:dark;
+    --purple:#b49aff;--deep:#c0abff;--green:#1ba782;--gray:#b3b3cb;--line:#313249;
+    --raised:#19192b;--field:#232339;--dim:#a8a8c0;
+    background:#10101e;color:#f5f4ff;
+    header,.secondary,.table,.chip,dialog,.search,.tools{background:var(--raised);border-color:var(--line)}
+    .tools{background:transparent}
+    .banner{box-shadow:inset 0 0 0 1px #ffffff12}
+    .brand img{filter:brightness(1.4)}
+    .subtle,.icon,.row .more,.muted,.search,.secondary,.chip,dialog p,.choice-label,footer,.done .product>span{color:#c3c2d7}
+    .table-head,.mobile-prefix,.search input::placeholder{color:var(--dim)}
+    .table-head{background:#202034}
+    .row+.row{border-color:#2b2b42}
+    .row:not(.table-head):hover{background:#1e1e33}
+    .subtle:hover,.icon:hover,.account:hover,.secondary:hover{color:white;background:#2c2b43}
+    .tabs button span,.rest{color:#c5c6e2;background:#2b2c44}
+    .tabs button[aria-pressed=true] span,.chip:hover,.chip[aria-pressed=true],.themes button[aria-pressed=true],.dialog-notice{background:#332755;color:#d0bbff;border-color:#685294}
+    .faces .avatar{border-color:var(--raised)}
+    .attendance .avatar{border-color:#261f51}
+    .attendance .rest{background:#594882;color:white}
+    .primary{background:#7549e9}
+    .primary:hover{background:#865df5}
+    .danger,.danger:hover{background:#b33149}
+    .error,.red{color:#ff97a8}
+    .box{background:#222338;border-color:#60617c}
+    .choice.wants{--active:#875efa}
+    .choice.wants :checked~.choice-label{color:#baa3ff}
+    .choice:not(.wants) :checked~.choice-label,.success{color:#66e4bc}
+    .missing{color:#ffc072}
+    .tag{background:#31314b;color:#cacdea}
+    .tag[data-category=Jantar]{background:#4b302b;color:#ffaf8a}
+    .tag[data-category=Petiscos]{background:#443825;color:#ffda8e}
+    .tag[data-category=Bebidas]{background:#1c3756;color:#92caff}
+    .tag[data-category=Diversão]{background:#362855;color:#c6a9ff}
+    .tag[data-category=Sobremesas]{background:#4a263e;color:#ffa5d0}
+    .tag[data-category=Material]{background:#193e37;color:#7ce6ce}
+    .field input,select,.share,textarea,.form-checks label,.people>span{background:var(--field);border-color:#3a3955;color:inherit}
+    .search input{color:#f6f5ff}
+    .toast{background:#e8e1ff;color:#2d1f48}
+    .alert{background:#3a2d24;color:#ffcd8d}
+    dialog::backdrop{background:#040411a6}
+  }
+}
+@media screen and (max-width:700px){
+  :root[data-theme=dark]{
+    .tools{background:#19192b}
+    .tabs button span{border-color:#19192b}
+    .tabs button[aria-pressed=true] span{background:#8155f5;color:white}
+    .search{box-shadow:-10px 0 13px #10101e}
+  }
+}

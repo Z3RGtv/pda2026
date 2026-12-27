@@ -6,10 +6,13 @@ import {Avatar,CategoryIcon,Choice,Editor,Faces,Modal,Notice} from './Controls'
 import {Celebration} from './Celebration'
 import {useParty} from './useParty'
 import {Google,GoogleMark} from './Google'
+import {Theme} from './Theme'
 import {picture} from './pictures'
 import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/outfit'
 import './style.css'
+import './mobile.css'
+import './night.css'
 
 const tabs = [
   {id:'all',name:'Lista geral',Icon:ClipboardList},
@@ -37,6 +40,9 @@ function App(){
   const finished=allRows.filter(i=>done(i,tab)).length
   function show(next:Tab){
     setTab(next);setCat('');search('')
+    const filters=document.querySelector('.filters')
+    if(filters&&filters.getBoundingClientRect().top<=0) window.scrollTo({top:0})
+    document.querySelector('.categories')?.scrollTo({left:0})
   }
   useEffect(()=>{open(null);show('all')},[demo])
   useEffect(()=>{if(cat&&!cats.includes(cat))setCat('')},[cat,cats])
@@ -66,6 +72,7 @@ function App(){
         <button className="brand" onClick={()=>show('all')}><img src="./spark.svg" width="36" height="36" alt=""/>Meia-Noite</button>
         <nav>
           <button className="subtle help" onClick={()=>open('help')} aria-label="Como funciona"><CircleHelp size={18}/><span>Como funciona</span></button>
+          <Theme/>
           <button className="subtle" aria-label="Partilhar" onClick={()=>open('share')}><Share2 size={17}/><span>Partilhar</span></button>
           {demo?guestLogin:loading?<button className="icon" aria-label="Sair" onClick={exit}><LogOut size={18}/></button>:
           <button className="account" onClick={()=>open('account')} aria-label="A minha conta"><Avatar id={me} name={name(me)}/><span>{name(me)}</span><ChevronDown size={16}/></button>}
@@ -92,7 +99,7 @@ function App(){
               <Icon size={19}/>{name}<span>{counts[id]}</span>
             </button>)}
           </div>
-          <button className="primary add" onClick={()=>open('add')}><Plus size={19} strokeWidth={2.5}/>Adicionar<span> artigo</span></button>
+          <button className="primary add" onClick={()=>open('add')} aria-label="Adicionar artigo"><Plus size={19} strokeWidth={2.5}/><span className="add-label">Adicionar<span> artigo</span></span></button>
         </div>
         <div className="filters">
           <div className="categories">
@@ -147,7 +154,9 @@ function App(){
               {tab!=='all'&&<button className="link" onClick={()=>show('all')}>Ver lista geral <ArrowRight size={16}/></button>}</>}
           </div>}
         </section>
-        <footer>{demo?<button className="link" onClick={()=>open('sign')}><Info size={15}/>Estás a experimentar. Entra com o Google para participar.</button>:<span><i/>As alterações do grupo aparecem automaticamente.</span>}</footer>
+        <footer>{demo?<button className="link" onClick={()=>open('sign')}><Info size={15}/>Estás a experimentar. Entra com o Google para participar.</button>:<span><i/>As alterações do grupo aparecem automaticamente.</span>}
+          <button className="link small-help" onClick={()=>open('help')}>Como funciona</button>
+        </footer>
       </>}
     </main>
     <Notice.Provider value={notice}>
