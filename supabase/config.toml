@@ -1,0 +1,2 @@
+[functions.festa]
+verify_jwt = false

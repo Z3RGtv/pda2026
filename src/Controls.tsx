@@ -1,0 +1,91 @@
+import {createContext,useContext,useEffect,useRef,useState, type ReactNode} from 'react'
+import {Check,ChevronDown, X,Trash2,Plus, Utensils, Popcorn, Wine, CakeSlice, Dices, Package, Tag, LayoutGrid} from 'lucide-react'
+import {norm,type Command,type Item} from './model'
+
+export const Notice=createContext('')
+export function Modal({title,children,close}:{title:string,children:ReactNode,close:()=>void}){
+  const notice=useContext(Notice)
+  const ref=useRef<HTMLDialogElement>(null)
+  useEffect(()=>{
+    const dialog=ref.current!
+    dialog.showModal()
+    return ()=>dialog.close()
+  },[])
+  return <dialog ref={ref} aria-labelledby="modal-heading" onCancel={e=>{e.preventDefault(); close()}}
+    onClick={e=>{if(e.target===ref.current) close()}}>
+    <div className="dialog-content">
+      <div className="modal-head"><h2 id="modal-heading">{title}</h2><button className="icon" aria-label="Fechar" onClick={close}><X size={21}/></button></div>
+      {children}
+      {notice&&<p role="status" className="dialog-notice">{notice}</p>}
+    </div>
+  </dialog>
+}
+
+export function Choice({label,checked,kind,change,disabled=false,text}:{label:string,checked:boolean,kind:string,change:(v:boolean)=>void,disabled?:boolean,text?:string}){
+  return <label className={'choice '+kind}>
+    <input type="checkbox" checked={checked} aria-label={label} disabled={disabled} onChange={e=>change(e.target.checked)}/>
+    <span className="box"><Check size={16} strokeWidth={3.5}/></span>
+    {text&&<span className="choice-label">{text}</span>}
+  </label>
+}
+const icons:Record<string,typeof Tag>={'':LayoutGrid,Jantar:Utensils,Petiscos:Popcorn,Bebidas:Wine,Sobremesas:CakeSlice,Diversão:Dices,Material:Package}
+export function CategoryIcon({category}:{category:string}){
+  const Icon=icons[category]||Tag
+  return <Icon size={16} strokeWidth={2}/>
+}
+export function color(id:string){
+  return Array.from(id).reduce((a,c)=>a+c.charCodeAt(0),0)%8
+}
+export function Avatar({id,name}:{id:string,name:string}){
+  return <span aria-hidden="true" className={'avatar a'+color(id)} title={name}>{name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase()}</span>
+}
+export function Faces({ids,name,max=4}:{ids:string[],name:(id:string)=>string,max?:number}){
+  return <span className="faces" aria-label={ids.map(name).join(', ')}>
+    {ids.slice(0,max).map(id=><Avatar key={id} id={id} name={name(id)}/>)}
+    {ids.length>max&&<span className="avatar rest">+{ids.length-max}</span>}
+  </span>
+}
+
+type EditorProps = { item?:Item,cats:string[],items:Item[],busy:boolean,close:()=>void,submit:(cmd:Command)=>Promise<boolean>,initial:string}
+export function Editor({item,cats,items,busy,close,submit,initial}:EditorProps) {
+  const [name,setName]=useState(item?.name||'')
+  const [category,setCategory]=useState(item?.category||initial||cats[0])
+  const [extra,setExtra]=useState('')
+  const [quantity,setQuantity]=useState(item?.quantity||'')
+  const [wants,setWants]=useState(false)
+  const [brings,setBrings]=useState(false)
+  const [confirm,setConfirm]=useState(false)
+  const duplicate=items.some(i=>i.id!==item?.id&&norm(i.name)===norm(name.replace(/\s+/g,' ')))
+  const chosen=category||extra.trim()
+  const fields={name:name.trim(),quantity:quantity.trim(),category:cats.find(c=>norm(c)===norm(chosen))||chosen}
+  return <Modal title={confirm?'Remover artigo?':item?'Editar artigo':'Adicionar artigo'} close={close}>
+    {confirm&&item?<><p>«{item.name}» e as escolhas de todas as pessoas vão sair da lista.</p>
+      <div className="actions"><button className="secondary" onClick={()=>setConfirm(false)}>Cancelar</button>
+      <button className="primary danger" disabled={busy} onClick={()=>submit({op:'delete',id:item.id})}>Remover</button></div></>:
+    <form onSubmit={e=>{e.preventDefault();if(!duplicate&&fields.name&&fields.category)void submit(item?{op:'edit',id:item.id,...fields}:{op:'add',...fields,wants,brings})}}>
+      <label className="field">Nome do artigo
+        <input required autoFocus placeholder="Ex. Pão de alho" maxLength={70} value={name} onChange={e=>setName(e.target.value)}/>
+      </label>
+      {duplicate&&<p className="error">Este artigo já existe na lista geral.</p>}
+      <label className="field">Categoria
+        <span className="select"><select value={category} onChange={e=>setCategory(e.target.value)}>
+          {cats.map(c=><option key={c}>{c}</option>)}
+          <option value="">+ Nova categoria</option>
+        </select><ChevronDown size={18}/></span>
+      </label>
+      {!category&&<label className="field">Nova categoria<input required maxLength={28} placeholder="Ex. Decoração" value={extra} onChange={e=>setExtra(e.target.value)}/></label>}
+      <label className="field"><span>Quantidade <small>(opcional)</small></span>
+        <input maxLength={40} placeholder="Ex. 2 caixas de 12" value={quantity} onChange={e=>setQuantity(e.target.value)}/>
+      </label>
+      {!item&&<div className="form-checks">
+        <Choice label="Quero" kind="wants" checked={wants} change={setWants} text="Quero"/>
+        <Choice label="Levo" kind="brings" checked={brings} change={setBrings} text="Levo"/>
+      </div>}
+      <div className="actions">
+        {item&&<button type="button" className="icon red" aria-label="Remover artigo" onClick={()=>setConfirm(true)}><Trash2 size={18}/></button>}
+        <button type="button" className="secondary" onClick={close}>Cancelar</button>
+        <button className="primary" disabled={busy||!fields.name||!fields.category||duplicate}>{item?'Guardar':<><Plus size={18}/>Adicionar</>}</button>
+      </div>
+    </form>}
+  </Modal>
+}
