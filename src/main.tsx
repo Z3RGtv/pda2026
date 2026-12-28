@@ -22,6 +22,9 @@ import {
   ShoppingCart,
   Trash2,
   Users,
+  Sun,
+  Moon,
+  UserCircle,
 } from 'lucide-react'
 import {
   categories,
@@ -42,7 +45,7 @@ import { Celebration } from './Celebration'
 import { useParty } from './useParty'
 import { Filters, noFilters, type Selection } from './Filters'
 import { Google } from './Google'
-import { Theme } from './Theme'
+import { ThemeOptions, useTheme } from './Theme'
 import { picture } from './pictures'
 import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/outfit'
@@ -63,6 +66,8 @@ type Dialog =
   | 'manage'
   | 'delete'
   | 'help'
+  | 'menu'
+  | 'theme'
   | 'account'
   | 'share'
   | 'participants'
@@ -124,6 +129,7 @@ function Summary({
 
 function App() {
   const { board, guest, loading, busy, saving, offline, act, enter, exit, notice, say } = useParty()
+  const theme = useTheme()
   const [dialog, open] = useState<Dialog>(null)
   const [selected, select] = useState('')
   const [tab, setTab] = useState<Tab>('all')
@@ -236,7 +242,7 @@ function App() {
     )
   return (
     <>
-      <header>
+      <header className={guest ? '' : 'signed'}>
         <div className="wrap top">
           <button className="brand" onClick={() => show('all')}>
             <img src="./spark.svg" width="36" height="36" alt="" />
@@ -251,7 +257,14 @@ function App() {
             >
               <CircleHelp size={18} />
             </button>
-            <Theme />
+            <button
+              className="subtle theme"
+              onClick={() => open('theme')}
+              title="Tema"
+              aria-label="Mudar tema"
+            >
+              {theme.dark ? <Sun size={19} /> : <Moon size={18} />}
+            </button>
             <button
               className="subtle"
               title="Partilhar"
@@ -273,9 +286,9 @@ function App() {
                 </button>
               ))}
           </nav>
-          {saving && <div className="saving" role="status" aria-label="A guardar alterações" />}
         </div>
       </header>
+      {saving && <div className="saving" role="status" aria-label="A guardar alterações" />}
       <main className={guest ? 'wrap guest' : 'wrap board'}>
         <section className="banner">
           <Celebration />
@@ -347,10 +360,13 @@ function App() {
               </section>
             ) : (
               <>
-                {!!allRows.length && (
+                {!!items.length && (
                   <Filters
                     key={tab}
                     tab={tab}
+                    openMenu={() => open('menu')}
+                    openPeople={() => open('participants')}
+                    participants={people.length}
                     categories={cats.filter((c) => availableCategories.has(c))}
                     selection={selection}
                     setSelection={setSelection}
@@ -390,6 +406,15 @@ function App() {
                         )}
                         <article id={'item-' + i.id} className={'row' + (done(i, tab) ? ' done' : '')}>
                           <button className="product" onClick={() => detail(i.id)}>
+                            <i
+                              className="tag category-symbol"
+                              data-category={i.category}
+                              title={i.category}
+                              aria-label={i.category}
+                              role="img"
+                            >
+                              <CategoryIcon category={i.category} />
+                            </i>
                             <img alt="" src={picture(i)} width="40" height="40" />
                             <span>
                               {i.name}
@@ -536,6 +561,33 @@ function App() {
         )}
       </main>
       <Notice.Provider value={notice}>
+        {dialog === 'theme' && (
+          <Modal title="Tema" close={close}>
+            <ThemeOptions theme={theme} close={close} />
+          </Modal>
+        )}
+        {dialog === 'menu' && (
+          <Modal title="Meia-Noite" close={close}>
+            <div className="party-menu">
+              <button onClick={() => open('participants')}>
+                <Users />
+                Participantes ({people.length})
+              </button>
+              <button onClick={() => open('share')}>
+                <Share2 />
+                Partilhar
+              </button>
+              <button onClick={() => open('theme')}>{theme.dark ? <Sun /> : <Moon />}Tema</button>
+              <button onClick={() => open('help')}>
+                <CircleHelp />
+                Como funciona
+              </button>
+              <button onClick={() => open('account')}>
+                <UserCircle />A minha conta
+              </button>
+            </div>
+          </Modal>
+        )}
         {dialog === 'help' && (
           <Modal title="Como funciona" close={close}>
             <div className="explain">

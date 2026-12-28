@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Check, MonitorSmartphone, Moon, Sun } from 'lucide-react'
-import { Modal } from './Controls'
 
 const choices = [
   { id: 'auto', title: 'Automático', Icon: MonitorSmartphone },
@@ -9,8 +8,7 @@ const choices = [
 ]
 const media = matchMedia('(prefers-color-scheme: dark)')
 const key = 'meia-noite:tema'
-export function Theme() {
-  const [dialog, open] = useState(false)
+export function useTheme() {
   const [preference, set] = useState(() => localStorage.getItem(key) || 'auto')
   const [night, setNight] = useState(media.matches)
   const dark = preference === 'dark' || (preference === 'auto' && night)
@@ -25,32 +23,38 @@ export function Theme() {
       .querySelector('meta[name=theme-color]')!
       .setAttribute('content', dark ? '#19192b' : '#ffffff')
   }, [dark])
+  return {
+    dark,
+    preference,
+    choose: (id: string) => {
+      localStorage.setItem(key, id)
+      set(id)
+    },
+  }
+}
+export function ThemeOptions({
+  theme,
+  close,
+}: {
+  theme: ReturnType<typeof useTheme>
+  close: () => void
+}) {
   return (
-    <>
-      <button className="subtle theme" onClick={() => open(true)} title="Tema" aria-label="Mudar tema">
-        {dark ? <Sun size={19} /> : <Moon size={18} />}
-      </button>
-      {dialog && (
-        <Modal title="Tema" close={() => open(false)}>
-          <div className="themes">
-            {choices.map(({ id, title, Icon }) => (
-              <button
-                key={id}
-                aria-pressed={preference === id}
-                onClick={() => {
-                  localStorage.setItem(key, id)
-                  set(id)
-                  open(false)
-                }}
-              >
-                <Icon size={20} />
-                {title}
-                {preference === id && <Check size={18} />}
-              </button>
-            ))}
-          </div>
-        </Modal>
-      )}
-    </>
+    <div className="themes">
+      {choices.map(({ id, title, Icon }) => (
+        <button
+          key={id}
+          aria-pressed={theme.preference === id}
+          onClick={() => {
+            theme.choose(id)
+            close()
+          }}
+        >
+          <Icon size={20} />
+          {title}
+          {theme.preference === id && <Check size={18} />}
+        </button>
+      ))}
+    </div>
   )
 }

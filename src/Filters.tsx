@@ -1,5 +1,15 @@
-import { useState } from 'react'
-import { ChevronDown, Copy, Heart, Printer, Search, SlidersHorizontal, X } from 'lucide-react'
+import { useRef, useState } from 'react'
+import {
+  ChevronDown,
+  Copy,
+  Heart,
+  Printer,
+  Search,
+  SlidersHorizontal,
+  X,
+  Menu,
+  Users,
+} from 'lucide-react'
 import { CategoryIcon, Modal } from './Controls'
 import type { Filter, Tab } from './model'
 
@@ -7,6 +17,9 @@ export type Selection = { category: string; wanted: boolean; status: Filter }
 export const noFilters: Selection = { category: '', wanted: false, status: 'all' }
 
 type Props = {
+  openMenu: () => void
+  openPeople: () => void
+  participants: number
   tab: Tab
   categories: string[]
   selection: Selection
@@ -20,6 +33,9 @@ type Props = {
 
 export function Filters({
   tab,
+  openMenu,
+  openPeople,
+  participants,
   categories,
   selection,
   setSelection,
@@ -29,6 +45,8 @@ export function Filters({
   count,
   finished,
 }: Props) {
+  const searchInput = useRef<HTMLInputElement>(null)
+  const [finding, setFinding] = useState(false)
   const [draft, setDraft] = useState<Selection | null>(null)
   const statuses: Partial<Record<Filter, string>> =
     tab === 'all'
@@ -51,53 +69,107 @@ export function Filters({
 
   return (
     <>
-      <div className="list-bar">
-        <div className="lookup">
-          <Search size={17} />
-          <input
-            aria-label="Pesquisar"
-            placeholder="Pesquisar"
-            value={query}
-            onChange={(e) => search(e.target.value)}
-          />
-          {query && (
-            <button aria-label="Limpar pesquisa" onClick={() => search('')}>
-              <X size={16} />
+      <div className={'list-bar mode-' + tab}>
+        <div className="bar-buttons">
+          {tab === 'all' && (
+            <button className="mobile-action group-size" aria-label="Participantes" onClick={openPeople}>
+              <Users size={18} />
+              {participants}
             </button>
           )}
+          <button
+            className="mobile-action"
+            aria-label={finding || query ? 'Fechar pesquisa' : 'Abrir pesquisa'}
+            aria-expanded={finding || !!query}
+            onClick={() => {
+              if (finding || query) {
+                search('')
+                setFinding(false)
+              } else {
+                setFinding(true)
+                requestAnimationFrame(() => searchInput.current?.focus())
+              }
+            }}
+          >
+            <Search size={18} />
+          </button>
+          <div className={'lookup' + (finding || query ? ' expanded' : '')}>
+            <Search size={17} />
+            <input
+              ref={searchInput}
+              aria-label="Pesquisar"
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  setFinding(false)
+                  search('')
+                }
+              }}
+              placeholder="Pesquisar"
+              value={query}
+              onChange={(e) => search(e.target.value)}
+            />
+            {(query || finding) && (
+              <button
+                aria-label="Limpar pesquisa"
+                onClick={() => {
+                  search('')
+                  setFinding(false)
+                }}
+              >
+                <X size={16} />
+              </button>
+            )}
+          </div>
+          <button
+            className="secondary filter-open"
+            aria-label="Filtros"
+            aria-haspopup="dialog"
+            aria-expanded={!!draft}
+            onClick={() => setDraft(selection)}
+          >
+            <SlidersHorizontal size={17} />
+            <span>Filtros</span>
+          </button>
+          {tab !== 'all' && (
+            <>
+              <button
+                className="secondary export"
+                aria-label="Copiar lista"
+                title="Copiar lista"
+                onClick={copy}
+                disabled={!count}
+              >
+                <Copy size={17} />
+                <span>Copiar</span>
+              </button>
+              <button
+                aria-label="Imprimir lista"
+                title="Imprimir lista"
+                className="secondary export"
+                disabled={!count}
+                onClick={() => window.print()}
+              >
+                <Printer size={17} />
+              </button>
+            </>
+          )}
         </div>
-        <button
-          className="secondary filter-open"
-          aria-label="Filtros"
-          aria-haspopup="dialog"
-          aria-expanded={!!draft}
-          onClick={() => setDraft(selection)}
-        >
-          <SlidersHorizontal size={17} /> Filtros
-        </button>
-        {tab !== 'all' && (
+        {tab === 'all' ? (
           <>
-            <button
-              className="secondary export"
-              aria-label="Copiar lista"
-              title="Copiar lista"
-              onClick={copy}
-              disabled={!count}
-            >
-              <Copy size={17} />
-              <span>Copiar</span>
-            </button>
-            <button
-              aria-label="Imprimir lista"
-              title="Imprimir lista"
-              className="secondary export"
-              disabled={!count}
-              onClick={() => window.print()}
-            >
-              <Printer size={17} />
-            </button>
+            <span className="mobile-caption want">Quero</span>
+            <span className="mobile-caption bring">Levo</span>
           </>
+        ) : (
+          <span className="mobile-caption bring">{tab === 'shop' ? 'Comprado' : 'Arrumado'}</span>
         )}
+        <button
+          className="mobile-action menu-toggle"
+          aria-label="Menu"
+          aria-haspopup="dialog"
+          onClick={openMenu}
+        >
+          <Menu size={21} />
+        </button>
       </div>
       {!!active.length && (
         <div className="applied">

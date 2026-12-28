@@ -10,7 +10,7 @@
 4. Marca **Levo** para assumir o compromisso. O artigo fica em **O que levo**. Podes marcar as duas caixas.
 5. Toca no artigo para veres todos os nomes. Nos artigos que adicionaste, toca em **⋯** para **Editar** ou **Eliminar**. Para corrigir uma categoria, escolhe **Editar**, muda a **Categoria** e toca em **Guardar**. As escolhas do grupo mantêm-se.
 
-As três listas estão agrupadas por categoria. Tanto as categorias como os artigos seguem a ordem alfabética portuguesa. Abre **Filtros** para escolher a categoria, o estado ou **Só o que quero**. Podes combinar os filtros com a pesquisa.
+As três listas estão agrupadas por categoria. Tanto as categorias como os artigos seguem a ordem alfabética portuguesa. No telemóvel, o símbolo junto ao artigo indica a categoria. Toca nele para ver a categoria e os nomes. A lupa abre a pesquisa e o menu **☰** dá acesso ao tema, à conta e à partilha. Abre **Filtros** para escolher a categoria, o estado ou **Só o que quero**. Podes combinar os filtros com a pesquisa.
 
 Um artigo comprado fica assinalado para todos. A marca de arrumado é individual. Copiar ou imprimir uma lista respeita os filtros ativos. As quantidades são informativas. Uma oferta cobre o artigo inteiro.
 
@@ -22,11 +22,11 @@ O serviço valida o ID token da Google e cria uma sessão própria de até sete 
 
 ## Desenvolvimento
 
-É necessário Node.js 24. Usa `npm ci`, `npm test` e `npm run dev`. Podes testar a interface de entrada e as sugestões localmente. O login e a API estão configurados para a origem publicada. Para usar outra origem, configura o cliente Google, a origem CORS da função e a ligação usada no botão de partilha e no QR.
+É necessário Node.js 24. Usa `npm ci`, `npm test` e `npm run dev`. Depois de `npm run build`, usa `node tests/mobile.mjs` com o Chrome instalado para testar o ecrã compacto e a sincronização sem WebSocket com dados simulados. Podes testar a interface de entrada e as sugestões localmente. O login e a API estão configurados para a origem publicada. Para usar outra origem, configura o cliente Google, a origem CORS da função e a ligação usada no botão de partilha e no QR.
 
-- `src/` contém o cliente React, as regras de apresentação, os temas e a interação com a API. A lista é atualizada após cada alteração e a cada dez segundos enquanto o separador está visível.
+- `src/` contém o cliente React, as regras de apresentação, os temas e a interação com a API. O Supabase Realtime avisa os separadores abertos quando há alterações. O aviso contém apenas um sinal constante, sem dados da festa. Cada separador consulta a lista com a sessão do participante ao receber um aviso e ao voltar ao primeiro plano. Enquanto a ligação em tempo real estiver indisponível, a lista é consultada a cada três segundos.
 - `supabase/migrations/` contém a criação do esquema e a remoção das sugestões iniciais sem escolhas. A base de produção já foi inicializada. Não reapliques o ficheiro sobre a base existente.
-- `supabase/functions/festa/index.ts` valida a identidade com as chaves públicas Google. A função usa as credenciais de servidor fornecidas pelo ambiente Supabase. O acesso direto às tabelas está fechado aos clientes. As únicas operações expostas pela função usam a identidade verificada da sessão.
+- `supabase/functions/festa/index.ts` valida a identidade com as chaves públicas Google. A função usa as credenciais de servidor fornecidas pelo ambiente Supabase. Os clientes não têm acesso direto às tabelas privadas. A única tabela publicada para notificações é `public.party_signal`. As únicas operações expostas pela função usam a identidade verificada da sessão.
 - A função e a base de dados são geridas separadamente da publicação do site. A ação do GitHub testa e publica a pasta `dist` no GitHub Pages após cada alteração à rama `main`.
 
 As licenças de bibliotecas, fontes e ilustrações de artigos estão em [THIRD_PARTY_NOTICES.txt](public/THIRD_PARTY_NOTICES.txt).

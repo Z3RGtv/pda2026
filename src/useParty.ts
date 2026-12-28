@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { emptyBoard, simulate, type Board, type Command } from './model'
 import { clear, login, RemoteError, send, session } from './remote'
+import { watchBoard } from './realtime'
 
 export function useParty() {
   const [board, setBoard] = useState<Board>(emptyBoard)
@@ -35,14 +36,35 @@ export function useParty() {
   useEffect(() => {
     if (!token) return
     let disposed = false,
-      reading = false
+      reading = false,
+      live = false,
+      queued = false
+    let timer: number | undefined
+    function schedule(delay: number) {
+      if (disposed || document.hidden) return
+      window.clearTimeout(timer)
+      timer = window.setTimeout(refresh, delay)
+    }
+    // Coalesce bursts. If an event arrives during a read or a write, read again
+    // after it finishes so that another person's change cannot be lost.
+    function changed() {
+      queued = true
+      schedule(60)
+    }
     async function refresh() {
-      if (!token || writing.current || reading || document.hidden) return
+      if (!token || disposed || document.hidden || reading) return
+      if (writing.current) {
+        schedule(100)
+        return
+      }
+      queued = false
       reading = true
       const start = version.current
+      let success = false
       try {
         const response = await send(token, { op: 'read' })
         if (disposed || start !== version.current) return
+        success = true
         setBoard(response)
         setLoaded(true)
         setOffline(false)
@@ -52,17 +74,31 @@ export function useParty() {
         else setOffline(true)
       } finally {
         reading = false
+        // A periodic read also covers a missed event on an apparently healthy socket.
+        schedule(queued || start !== version.current ? 60 : live && success ? 45000 : 3000)
       }
     }
     void refresh()
-    const poll = window.setInterval(refresh, 10000)
-    document.addEventListener('visibilitychange', refresh)
-    window.addEventListener('online', refresh)
+    let stop: (() => void) | undefined
+    try {
+      stop = watchBoard(changed, (connected) => {
+        live = connected
+        if (connected) changed()
+        else schedule(1000)
+      })
+    } catch {
+      schedule(3000)
+    }
+    document.addEventListener('visibilitychange', changed)
+    window.addEventListener('online', changed)
+    window.addEventListener('pageshow', changed)
     return () => {
       disposed = true
-      window.clearInterval(poll)
-      document.removeEventListener('visibilitychange', refresh)
-      window.removeEventListener('online', refresh)
+      window.clearTimeout(timer)
+      stop?.()
+      document.removeEventListener('visibilitychange', changed)
+      window.removeEventListener('online', changed)
+      window.removeEventListener('pageshow', changed)
     }
   }, [token])
   async function act(cmd: Command) {
