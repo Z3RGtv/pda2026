@@ -18,11 +18,13 @@ Um artigo comprado fica assinalado para todos. A marca de arrumado é individual
 
 Qualquer pessoa com uma conta Google pode participar e ver nomes, interesses, artigos, responsáveis e compras. Usa o botão de conta para alterar o nome apresentado ou sair. A aplicação não guarda os endereços de email nem as fotos de perfil. Não coloques dados confidenciais na lista.
 
-O serviço valida o ID token da Google e cria uma sessão própria de até sete dias, guardada em `sessionStorage` no separador atual. Fechar o separador pode pedir nova autenticação. A identidade estável é o `sub` do Google. O cliente recebe identificadores internos. O tema é guardado neste dispositivo. Para adicionar um atalho, usa **Adicionar ao ecrã principal** no menu do navegador.
+O serviço valida a identificação da Google e cria uma sessão da festa válida durante sete dias a partir da entrada. O navegador guarda apenas o código dessa sessão em `localStorage`. Podes fechar e reabrir o site no mesmo navegador e perfil. Noutro navegador, em modo privado ou se apagares os dados do site, pode ser preciso voltar a entrar.
+
+Para sair, toca em **☰ → Terminar sessão** ou **A minha conta → Sair**. A sessão termina em todos os separadores desse navegador. A tua conta Google e os outros dispositivos continuam ligados. O tema é guardado neste dispositivo. Para adicionar um atalho, usa **Adicionar ao ecrã principal** no menu do navegador.
 
 ## Desenvolvimento
 
-É necessário Node.js 24. Usa `npm ci`, `npm test` e `npm run dev`. Depois de `npm run build`, usa `node tests/mobile.mjs` com o Chrome instalado para testar o ecrã compacto e a sincronização sem WebSocket com dados simulados. Podes testar a interface de entrada e as sugestões localmente. O login e a API estão configurados para a origem publicada. Para usar outra origem, configura o cliente Google, a origem CORS da função e a ligação usada no botão de partilha e no QR.
+É necessário Node.js 24. Usa `npm ci`, `npm test` e `npm run dev`. Depois de `npm run build`, usa `node tests/mobile.mjs` com o Chrome instalado para testar o ecrã compacto e a sincronização sem WebSocket com dados simulados. O teste `node tests/session.mjs` simula a entrada, o regresso ao site, a saída em vários separadores e a expiração da sessão. Podes testar a interface de entrada e as sugestões localmente. O login e a API estão configurados para a origem publicada. Para usar outra origem, configura o cliente Google, a origem CORS da função e a ligação usada no botão de partilha e no QR.
 
 - `src/` contém o cliente React, as regras de apresentação, os temas e a interação com a API. O Supabase Realtime avisa os separadores abertos quando há alterações. O aviso contém apenas um sinal constante, sem dados da festa. Cada separador consulta a lista com a sessão do participante ao receber um aviso e ao voltar ao primeiro plano. Enquanto a ligação em tempo real estiver indisponível, a lista é consultada a cada três segundos.
 - `supabase/migrations/` contém a criação do esquema e a remoção das sugestões iniciais sem escolhas. A base de produção já foi inicializada. Não reapliques o ficheiro sobre a base existente.

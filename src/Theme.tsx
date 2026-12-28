@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Check, MonitorSmartphone, Moon, Sun } from 'lucide-react'
+import { storage } from './storage'
 
 const choices = [
   { id: 'auto', title: 'Automático', Icon: MonitorSmartphone },
@@ -9,7 +10,7 @@ const choices = [
 const media = matchMedia('(prefers-color-scheme: dark)')
 const key = 'meia-noite:tema'
 export function useTheme() {
-  const [preference, set] = useState(() => localStorage.getItem(key) || 'auto')
+  const [preference, set] = useState(() => storage.getItem(key) || 'auto')
   const [night, setNight] = useState(media.matches)
   const dark = preference === 'dark' || (preference === 'auto' && night)
   useEffect(() => {
@@ -27,7 +28,7 @@ export function useTheme() {
     dark,
     preference,
     choose: (id: string) => {
-      localStorage.setItem(key, id)
+      storage.setItem(key, id)
       set(id)
     },
   }

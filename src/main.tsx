@@ -157,17 +157,17 @@ function App() {
   )
   const filtered = allRows.length > 0 && !!(cat || query || wanted || status !== 'all')
   const finished = rows.filter((i) => done(i, tab)).length
-  function show(next: Tab) {
+  function show(next: Tab, clearNotice = true) {
     setTab(next)
     setSelection(noFilters)
     search('')
-    say('')
+    if (clearNotice) say('')
     window.scrollTo({ top: 0 })
   }
   useEffect(() => {
     open((current) => (!guest && current === 'add' ? 'add' : null))
-    show('all')
-  }, [guest])
+    show('all', false)
+  }, [guest, me])
   useEffect(() => {
     if (cat && !cats.includes(cat)) setSelection((prev) => ({ ...prev, category: '' }))
   }, [cat, cats])
@@ -584,6 +584,10 @@ function App() {
               </button>
               <button onClick={() => open('account')}>
                 <UserCircle />A minha conta
+              </button>
+              <button disabled={busy || saving} onClick={exit}>
+                <LogOut />
+                Terminar sessão
               </button>
             </div>
           </Modal>

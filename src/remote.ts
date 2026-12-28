@@ -1,9 +1,6 @@
 import type { Board, Command } from './model'
 export const googleId = '128990685472-2ef08a8s9n0ah76sd3nikru5am2vf3n7.apps.googleusercontent.com'
 const api = 'https://stavqzsjxztwmoqdgfqw.supabase.co/functions/v1/festa'
-const key = 'meia-noite:2026'
-export const session = () => sessionStorage.getItem(key)
-export const clear = () => sessionStorage.removeItem(key)
 const messages: Record<string, string> = {
   login: 'A Google não conseguiu confirmar a tua conta. Volta a entrar.',
   expired: 'A sessão terminou. Entra novamente com o Google.',
@@ -21,7 +18,11 @@ export class RemoteError extends Error {
     this.code = code
   }
 }
-async function request<T>(body: object, token?: string): Promise<T> {
+type BoardRequest = Command | { op: 'read' | 'logout' }
+async function request<T>(
+  body: BoardRequest | { op: 'login'; credential: string },
+  token?: string,
+): Promise<T> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
   if (token) headers.Authorization = 'Bearer ' + token
   let response
@@ -30,6 +31,7 @@ async function request<T>(body: object, token?: string): Promise<T> {
       method: 'POST',
       headers,
       body: JSON.stringify(body),
+      keepalive: body.op === 'logout',
       signal: AbortSignal.timeout(15000),
     })
   } catch {
@@ -41,8 +43,6 @@ async function request<T>(body: object, token?: string): Promise<T> {
 }
 export async function login(credential: string) {
   const { token } = await request<{ token: string }>({ op: 'login', credential })
-  sessionStorage.setItem(key, token)
   return token
 }
-export const send = (token: string, cmd: Command | { op: 'read' | 'logout' }) =>
-  request<Board>(cmd, token)
+export const send = (token: string, cmd: BoardRequest) => request<Board>(cmd, token)

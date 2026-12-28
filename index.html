@@ -9,7 +9,12 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Meia-Noite" />
     <script>
-      const preference = localStorage.getItem('meia-noite:tema')
+      let preference
+      try {
+        preference = localStorage.getItem('meia-noite:tema')
+      } catch {
+        // The system theme still works if browser storage is blocked.
+      }
       if (
         preference === 'dark' ||
         (preference !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)

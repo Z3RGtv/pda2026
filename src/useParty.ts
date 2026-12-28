@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { emptyBoard, simulate, type Board, type Command } from './model'
-import { clear, login, RemoteError, send, session } from './remote'
+import { login, RemoteError, send } from './remote'
+import { saveSession, session } from './storage'
 import { watchBoard } from './realtime'
 
 export function useParty() {
@@ -20,19 +21,41 @@ export function useParty() {
     window.clearTimeout(timer.current)
     timer.current = window.setTimeout(() => setNotice(''), 4200)
   }
-  function reset() {
+  function switchSession(next: string | null) {
     version.current++
-    clear()
-    setToken(null)
+    setToken(next)
     setPending([])
     setBoard(emptyBoard())
     setLoaded(false)
     setOffline(false)
   }
+  function reset() {
+    // A delayed response from an old session must not clear a newer login.
+    if (session() === token) saveSession(null)
+    switchSession(session())
+  }
   function fail(e: unknown) {
     if (e instanceof RemoteError && e.code === 'expired') reset()
     say(e instanceof Error ? e.message : 'Ocorreu um erro. Tenta novamente.')
   }
+  useEffect(() => {
+    function syncSession() {
+      const current = session()
+      if (current !== token) {
+        switchSession(current)
+        say('')
+      }
+    }
+    window.addEventListener('storage', syncSession)
+    window.addEventListener('pageshow', syncSession)
+    document.addEventListener('visibilitychange', syncSession)
+    syncSession()
+    return () => {
+      window.removeEventListener('storage', syncSession)
+      window.removeEventListener('pageshow', syncSession)
+      document.removeEventListener('visibilitychange', syncSession)
+    }
+  }, [token])
   useEffect(() => {
     if (!token) return
     let disposed = false,
@@ -63,13 +86,13 @@ export function useParty() {
       let success = false
       try {
         const response = await send(token, { op: 'read' })
-        if (disposed || start !== version.current) return
+        if (disposed || start !== version.current || session() !== token) return
         success = true
         setBoard(response)
         setLoaded(true)
         setOffline(false)
       } catch (e) {
-        if (disposed || start !== version.current) return
+        if (disposed || start !== version.current || session() !== token) return
         if (e instanceof RemoteError && e.code === 'expired') fail(e)
         else setOffline(true)
       } finally {
@@ -119,7 +142,7 @@ export function useParty() {
         setOffline(false)
         ok = true
       } catch (e) {
-        fail(e)
+        if (session() === token) fail(e)
       } finally {
         writing.current--
         if (toggle) setPending((old) => old.filter((c) => c !== cmd))
@@ -132,7 +155,9 @@ export function useParty() {
   async function enter(credential: string) {
     setBusy(true)
     try {
-      setToken(await login(credential))
+      const next = await login(credential)
+      saveSession(next)
+      switchSession(next)
     } catch (e) {
       fail(e)
     } finally {
@@ -140,9 +165,13 @@ export function useParty() {
     }
   }
   function exit() {
-    if (token) void send(token, { op: 'logout' }).catch(() => {})
+    if (!token) return
     reset()
     say('Sessão terminada.')
+    void send(token, { op: 'logout' }).catch((e) => {
+      if (!session() && !(e instanceof RemoteError && e.code === 'expired'))
+        say('Saíste deste navegador. O servidor não confirmou a saída.')
+    })
   }
   return {
     board: pending.reduce(simulate, board),
